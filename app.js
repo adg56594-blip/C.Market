@@ -7,7 +7,7 @@ import {firebaseConfig,databaseId,WHATSAPP} from "./firebase-config.js";
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
-const R=655.957,FREE=150,FEE=9,CATS={VETEMENTS:"Vêtements célestes",PARFUMS:"Parfums",ACCESSOIRES:"Accessoires",BOUGIES:"Bougies",PAGNES:"Pagnes & tissus",LIVRES:"Livres & objets de dévotion",VESTES:"Vestes",ROBES:"Robes",HAUTS:"Hauts",PANTALONS:"Pantalons"};
+const R=655.957,FREE=150,FEE=9,STORE_CATS={VETEMENTS:"Vêtements célestes",PARFUMS:"Parfums",ACCESSOIRES:"Accessoires",BOUGIES:"Bougies",PAGNES:"Pagnes & tissus",LIVRES:"Livres & objets de dévotion"},CATS={...STORE_CATS,VESTES:"Vêtements célestes",ROBES:"Robes",HAUTS:"Hauts",PANTALONS:"Pantalons"};
 const eurFcfa=e=>e>0?Math.round(e*R/100)*100:0;
 const F=e=>eurFcfa(e).toLocaleString("fr-FR")+" FCFA";
 let cur=LS.get("cm_cur","FCFA");
@@ -63,7 +63,7 @@ function shopHTML(){
  const fav=view==="fav";
  return head()+`<div class="wrap">${fav?"<h2>Mes favoris</h2>":`<section class="hero"><div><h1>La foi, la tradition et l’élégance réunies.</h1><p>Retrouvez les articles du Christianisme Céleste : vêtements liturgiques, parfums, accessoires, bougies, pagnes et bien plus encore. Commandez simplement, sans créer de compte.</p><a class="btn" href="#cat">Découvrir les catégories</a></div><div class="hero-art" aria-label="Emblème du Christianisme Céleste"><img class="hero-emblem" src="embleme-celeste.svg" alt="Emblème du Christianisme Céleste"></div></section>`}
  <input class="srch" id="s" type="search" placeholder="Rechercher un article céleste…" aria-label="Rechercher" value="${esc(q)}">
- ${fav?"":`<div class="chips" id="cat">${["Tout",...Object.values(CATS)].map(c=>`<button data-a="cat" data-v="${c}" aria-pressed="${c===cat}">${c}</button>`).join("")}</div>`}
+ ${fav?"":`<div class="chips" id="cat">${["Tout",...Object.values(STORE_CATS)].map(c=>`<button data-a="cat" data-v="${c}" aria-pressed="${c===cat}">${c}</button>`).join("")}</div>`}
  <div class="grid" id="grid"></div></div>`}
 function grid(){
  const t=q.toLowerCase(),fav=view==="fav";
