@@ -345,7 +345,7 @@ service cloud.firestore {
               'status', 'issuedBy', 'issuedAt', 'updatedAt'
             ])
             && request.resource.data.status in [
-              'EN_ATTENTE_ADMIN', 'RECU_EMIS',
+              'EN_ATTENTE_ADMIN', 'CONFIRMEE', 'RECU_EMIS',
               'EN_LIVRAISON', 'LIVREE', 'EXPEDIEE'
             ]
             && (!('issuedBy' in request.resource.data)
@@ -422,7 +422,7 @@ service cloud.firestore {
               'status', 'updatedAt'
             ])
             && request.resource.data.status in [
-              'EN_ATTENTE_ADMIN', 'RECU_EMIS',
+              'EN_ATTENTE_ADMIN', 'CONFIRMEE', 'RECU_EMIS',
               'EN_LIVRAISON', 'LIVREE', 'EXPEDIEE'
             ]
           )
