@@ -19,7 +19,7 @@ const sha=async t=>hex(new Uint8Array(await crypto.subtle.digest("SHA-256",new T
 const colHex=n=>"#"+(Number(n)&0xFFFFFF).toString(16).padStart(6,"0");
 const PROMOS={CMARKET10:10,SOLENE10:10,BIENVENUE15:15,ATELIER20:20};
 const PAY={WHATSAPP_PAY:["Lien de paiement WhatsApp","Carte bancaire ou Apple/Google Pay via lien sécurisé"],MOBILE_MONEY:["Mobile Money (MTN / Moov / Wave)","Paiement instantané, numéro communiqué sur WhatsApp"],CASH_ON_DELIVERY:["Paiement à la livraison","Espèces ou Mobile Money à réception"]};
-const ST={EN_ATTENTE_ADMIN:"En attente",RECU_EMIS:"Reçu émis",EN_LIVRAISON:"En livraison",LIVREE:"Livrée",EXPEDIEE:"Expédiée"};
+const ST={EN_ATTENTE_ADMIN:"En attente de validation",CONFIRMEE:"Commande validée",RECU_EMIS:"Reçu émis",EN_LIVRAISON:"En livraison",EXPEDIEE:"Expédiée",LIVREE:"Livrée"};
 
 /* ---------- Firebase ---------- */
 const configured=!JSON.stringify(firebaseConfig).includes("REMPLACER");
@@ -160,7 +160,7 @@ async function ordersView(){
  }
 }
 /* ================== ESPACE ADMIN ================== */
-const A={user:null,ready:false,isSuper:false,isAdmin:false,unlocked:false,tab:"prod",products:[],orders:[],invites:[],msg:"",edit:null,busy:false,link:"",confirmDel:null};
+const A={user:null,ready:false,isSuper:false,isAdmin:false,unlocked:false,tab:"dashboard",products:[],orders:[],invites:[],msg:"",edit:null,busy:false,link:"",confirmDel:null};
 if(auth)onAuthStateChanged(auth,async u=>{A.user=u;A.ready=false;A.unlocked=false;if(view==="admin")render();if(u)await checkAdmin();A.ready=true;if(view==="admin")render()});
 else A.ready=true;
 async function checkAdmin(){
@@ -204,9 +204,9 @@ function adminView(){
  if(!A.unlocked){
   root.innerHTML=!v?`<div class="center"><div class="logo"><img src="embleme-celeste.svg" alt="Emblème céleste"></div><h2>Créer le coffre-fort</h2><p class="mut">Choisissez un code secret (6 caractères minimum). Il sera demandé à chaque ouverture de l’espace admin sur cet appareil.</p><label class="fld">Code secret administrateur<input id="c1" type="password" autocomplete="new-password"></label><label class="fld">Confirmer le code secret<input id="c2" type="password" autocomplete="new-password"></label>${msg}<button class="btn" data-a="vault">Activer le coffre-fort</button><button class="btn alt" data-a="logout">Se déconnecter</button></div>`
   :`<div class="center"><div class="logo"><img src="embleme-celeste.svg" alt="Emblème céleste"></div><h2>Espace verrouillé</h2><label class="fld">Code secret<input id="c1" type="password" autocomplete="current-password"></label>${msg}<button class="btn" data-a="unlock">Déverrouiller</button><button class="btn alt" data-a="logout">Se déconnecter</button></div>`;return}
- const tb=[["prod","Produits"],["orders","Commandes"],...(A.isSuper?[["inv","Invitations"]]:[])];
+ const tb=[["dashboard","Tableau de bord"],["orders","Nouvelles commandes"],["follow","Suivi"],["history","Historique"],["prod","Produits"],...(A.isSuper?[["inv","Invitations"]]:[])];
  root.innerHTML=who+`<button class="btn alt sm" data-a="lock">Verrouiller</button><button class="btn alt sm" data-a="logout">Déconnexion</button></div><div class="wrap"><div class="chips">${tb.map(t=>`<button data-a="atab" data-v="${t[0]}" aria-pressed="${A.tab===t[0]}">${t[1]}</button>`).join("")}<button data-a="cur" aria-label="Changer de devise">Devise : ${cur==="FCFA"?"FCFA":"EUR"}</button></div>${msg}<div id="ab"></div></div>`;
- if(A.tab==="prod")prodTab();else if(A.tab==="orders")ordTab();else invTab()}
+ if(A.tab==="prod")prodTab();else if(["dashboard","orders","follow","history"].includes(A.tab))ordTab();else invTab()}
 async function prodTab(){
  const b=$("#ab");b.innerHTML=`<button class="btn" data-a="newp">+ Ajouter un article</button><p class="mut" id="pl">Chargement…</p>`;
  try{const s=A.isSuper?await getDocs(collection(db,"products")):await getDocs(query(collection(db,"products"),where("active","==",true)));A.products=s.docs.map(d=>fromDoc(d.id,d.data())).filter(p=>Object.prototype.hasOwnProperty.call(CATS,p.category))}catch(e){A.msg="Lecture des produits refusée.";A.products=[]}
@@ -246,15 +246,46 @@ async function saveP(id){
   $("#df").close();A.msg="";loadCatalog();prodTab()}catch(e){err("Enregistrement refusé : "+(e.code||e.message))}}
 async function patchP(id,f){try{await updateDoc(doc(db,"products",id),{...f,updatedAt:serverTimestamp()});loadCatalog();prodTab()}catch(e){A.msg="Action refusée.";render()}}
 
+async function loadAdminOrders(){
+ try{const s=await getDocs(query(collection(db,"store_orders"),orderBy("createdAt","desc"),limit(500)));A.orders=s.docs.map(d=>({id:d.id,...d.data()}));return true}
+ catch{A.orders=[];return false}
+}
+const orderBalance=o=>Math.max(0,(Number(o.totalEur)||0)-(Number(o.paidAmountEur)||0));
+const orderPercent=o=>{const total=Number(o.totalEur)||0;return total>0?Math.min(100,Math.round((Number(o.paidAmountEur)||0)/total*100)):0};
+function orderCard(o,mode){
+ const history=Array.isArray(o.paymentHistory)?o.paymentHistory:[];
+ const timeline=history.length?history.map((p,i)=>`<div class="pay-step"><span class="pay-dot">${i+1}</span><div><b>Versement de ${esc(p.amountFormatted||F(Number(p.amountEur)||0))}</b><small>${esc(p.dateLabel||"Date non précisée")}</small></div></div>`).join(""):'<p class="mut">Aucun versement enregistré pour le moment.</p>';
+ const balance=orderBalance(o),percent=orderPercent(o),status=o.status||"EN_ATTENTE_ADMIN";
+ return `<article class="ord order-card" data-order-search="${esc((o.customerName+" "+o.customerPhone+" "+o.orderRef).toLowerCase())}">
+  <div class="order-head"><div><span class="order-ref">${esc(o.orderRef)}</span><span class="order-date">${esc(o.dateLabel)}</span></div><span class="order-status status-${esc(status.toLowerCase())}">${esc(ST[status]||status)}</span></div>
+  <h3>${esc(o.customerName)} <small>· ${esc(o.totalFormatted)}</small></h3>
+  <p class="mut">${esc(o.customerPhone)}<br>${esc(o.deliveryAddress)}</p><p>${esc(o.itemsSummary)}</p>
+  <div class="order-facts"><span>Mode : <b>${o.paymentPlan==="INSTALLMENTS"?"Paiement échelonné":"Paiement intégral"}</b></span><span>Premier versement demandé : <b>${F(Number(o.requestedInitialPaymentEur)||0)}</b></span></div>
+  <div class="payment-summary"><div class="payment-numbers"><span>Déjà payé <b>${F(Number(o.paidAmountEur)||0)}</b></span><span>Reste à payer <b>${F(balance)}</b></span></div><div class="progress-track"><span style="width:${percent}%"></span></div><small>${percent}% réglé</small></div>
+  <details class="payment-details"><summary>Voir l’échéancier et l’historique des versements (${history.length})</summary><div class="payment-timeline">${timeline}</div></details>
+  ${balance>0?`<label class="fld">Nouveau versement reçu (FCFA)<input id="payment-amount-${esc(o.id)}" type="number" min="100" step="100" inputmode="numeric" placeholder="Montant réellement reçu"></label><button class="btn alt sm" data-a="addpayment" data-id="${esc(o.id)}">Enregistrer le versement</button>`:'<p class="ok payment-paid">Paiement intégral terminé</p>'}
+  <label class="fld">Étape de la commande<select data-a="status" data-id="${esc(o.id)}">${Object.entries(ST).map(([k,t])=>`<option value="${k}" ${status===k?"selected":""}>${t}</option>`).join("")}</select></label>
+  <div class="stack">${mode==="pending"?`<button class="btn sm" data-a="validate" data-id="${esc(o.id)}">Valider la commande →</button>`:""}<button class="btn alt sm" data-a="receipt" data-id="${esc(o.id)}">Envoyer le reçu WhatsApp</button><button class="btn alt sm" data-a="print" data-id="${esc(o.id)}">Imprimer le reçu</button></div>
+ </article>`
+}
 async function ordTab(){
- const b=$("#ab");b.innerHTML=`<p class="mut">Chargement des commandes et des paiements…</p>`;
- try{const s=await getDocs(query(collection(db,"store_orders"),orderBy("createdAt","desc"),limit(500)));A.orders=s.docs.map(d=>({id:d.id,...d.data()}))}catch{A.orders=[];b.innerHTML=`<p class="err">Lecture des commandes refusée.</p>`;return}
- const totalOrders=A.orders.length,totalPaid=A.orders.reduce((n,o)=>n+(Number(o.paidAmountEur)||0),0),totalBalance=A.orders.reduce((n,o)=>n+Math.max(0,(Number(o.totalEur)||0)-(Number(o.paidAmountEur)||0)),0);
- b.innerHTML=`<div class="ord"><h3>Vue d’ensemble des paiements</h3><p>Commandes affichées : <b>${totalOrders}</b></p><p>Montant encaissé et confirmé : <b>${F(totalPaid)}</b></p><p>Solde total restant : <b>${F(totalBalance)}</b></p></div><label class="fld">Rechercher un client, une référence ou un numéro<input id="orderFilter" placeholder="Nom, référence, téléphone…"></label><div id="orderList">${A.orders.length?A.orders.map(o=>`<div class="ord" data-order-search="${esc((o.customerName+" "+o.customerPhone+" "+o.orderRef).toLowerCase())}"><h3>${esc(o.orderRef)} · ${esc(o.totalFormatted)}</h3><p class="mut">${esc(o.dateLabel)} · ${esc(o.customerName)} · ${esc(o.customerPhone)}</p><p>${esc(o.itemsSummary)}</p><p class="mut">Livraison : ${esc(o.deliveryAddress)}${o.orderNote?" · Note : "+esc(o.orderNote):""}<br>Mode de paiement : ${o.paymentPlan==="INSTALLMENTS"?"Par tranches":"Intégral"} · Moyen : ${esc(PAY[o.paymentMethod]?.[0]||o.paymentMethod)}</p><p><b>Premier versement souhaité :</b> ${F(Number(o.requestedInitialPaymentEur)||0)}</p><p><b>Payé :</b> ${F(Number(o.paidAmountEur)||0)} · <b>Reste :</b> ${F(Math.max(0,(Number(o.totalEur)||0)-(Number(o.paidAmountEur)||0)))}</p>
- <label class="fld">Enregistrer un versement reçu (FCFA)<input id="payment-amount-${esc(o.id)}" type="number" min="100" step="100" inputmode="numeric" placeholder="Montant reçu"></label><button class="btn alt sm" data-a="addpayment" data-id="${esc(o.id)}">Confirmer le versement reçu</button>
- <label class="fld">Statut de la commande<select data-a="status" data-id="${esc(o.id)}">${Object.entries(ST).map(([k,t])=>`<option value="${k}" ${o.status===k?"selected":""}>${t}</option>`).join("")}</select></label>
- <div class="stack"><button class="btn sm" data-a="receipt" data-id="${esc(o.id)}">Envoyer le reçu sur WhatsApp</button><button class="btn alt sm" data-a="print" data-id="${esc(o.id)}">Imprimer le reçu</button><button class="btn dng sm" data-a="delo" data-id="${esc(o.id)}">Supprimer</button></div></div>`).join(""):`<p class="mut">Aucune commande pour l’instant.</p>`}</div>`;
- const filter=$("#orderFilter");if(filter)filter.addEventListener("input",()=>{const q=filter.value.toLowerCase().trim();$$("[data-order-search]").forEach(el=>el.hidden=!el.dataset.orderSearch.includes(q))})
+ const b=$("#ab");b.innerHTML='<p class="mut">Chargement du tableau de bord…</p>';
+ if(!await loadAdminOrders()){b.innerHTML='<p class="err">Impossible de charger les commandes. Vérifiez les règles Firestore.</p>';return}
+ const all=A.orders,pending=all.filter(o=>(o.status||"EN_ATTENTE_ADMIN")==="EN_ATTENTE_ADMIN");
+ const active=all.filter(o=>["CONFIRMEE","RECU_EMIS","EN_LIVRAISON","EXPEDIEE"].includes(o.status));
+ const delivered=all.filter(o=>o.status==="LIVREE");
+ const paid=all.reduce((n,o)=>n+(Number(o.paidAmountEur)||0),0),balance=all.reduce((n,o)=>n+orderBalance(o),0);
+ const money=all.reduce((n,o)=>n+(Number(o.totalEur)||0),0);
+ if(A.tab==="dashboard"){
+  b.innerHTML=`<div class="dash-welcome"><div><span class="eyebrow">CENTRE DE PILOTAGE</span><h2>Bonjour, ${esc(A.user.displayName||"Administrateur")}</h2><p>Voici la situation de votre boutique en un coup d’œil.</p></div><span class="dash-date">${new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</span></div>
+  <div class="dash-grid"><button class="dash-stat stat-pending" data-a="atab" data-v="orders"><span>Nouvelles commandes</span><b>${pending.length}</b><small>À vérifier et valider</small></button><button class="dash-stat stat-active" data-a="atab" data-v="follow"><span>Commandes en cours</span><b>${active.length}</b><small>En préparation ou livraison</small></button><button class="dash-stat stat-delivered" data-a="atab" data-v="history"><span>Commandes livrées</span><b>${delivered.length}</b><small>Dans l’historique</small></button><div class="dash-stat"><span>Montant total des commandes</span><b>${F(money)}</b><small>Sur ${all.length} commande(s)</small></div><div class="dash-stat"><span>Somme encaissée</span><b>${F(paid)}</b><small>Paiements enregistrés</small></div><div class="dash-stat"><span>Reste à encaisser</span><b>${F(balance)}</b><small>Solde de toutes les commandes</small></div></div>
+  <section class="dash-section"><div class="section-heading"><div><h3>Dernières commandes reçues</h3><p>Les plus récentes en premier</p></div><button class="btn alt sm" data-a="atab" data-v="orders">Voir les nouvelles commandes</button></div>${all.length?all.slice(0,5).map(o=>`<div class="recent-order"><div><b>${esc(o.orderRef)} · ${esc(o.customerName)}</b><small>${esc(o.dateLabel)} · ${esc(ST[o.status]||ST.EN_ATTENTE_ADMIN)}</small></div><strong>${esc(o.totalFormatted)}</strong></div>`).join(""):'<p class="mut">Aucune commande reçue pour le moment.</p>'}</section>`;return;
+ }
+ const mode=A.tab==="orders"?"pending":A.tab==="follow"?"follow":"history";
+ const title=mode==="pending"?"Nouvelles commandes à valider":mode==="follow"?"Suivi des commandes validées":"Historique des commandes livrées";
+ const list=mode==="pending"?pending:mode==="follow"?active:delivered;
+ b.innerHTML=`<div class="section-heading order-title"><div><span class="eyebrow">GESTION DES COMMANDES</span><h2>${title}</h2><p>${list.length} commande(s) dans cette section</p></div></div><div class="order-overview"><span>En attente <b>${pending.length}</b></span><span>En cours <b>${active.length}</b></span><span>Livrées <b>${delivered.length}</b></span></div><label class="fld">Rechercher une commande<input id="orderFilter" placeholder="Référence, nom du client ou téléphone…"></label><div id="orderList">${list.length?list.map(o=>orderCard(o,mode)).join(""):'<div class="empty-orders"><b>Aucune commande dans cette section</b><p>Les commandes apparaîtront ici automatiquement selon leur statut.</p></div>'}</div>`;
+ const filter=$("#orderFilter");if(filter)filter.addEventListener("input",()=>{const q=filter.value.toLowerCase().trim();$$("[data-order-search]").forEach(el=>el.hidden=!el.dataset.orderSearch.includes(q))});
 }
 async function recordPayment(id){
  const o=A.orders.find(x=>x.id===id),input=$("#payment-amount-"+id),fcfa=Math.floor(Number(input?.value||0)/100)*100;
@@ -313,6 +344,7 @@ document.addEventListener("click",async e=>{
  else if(a==="unlock"){A.msg=await unlock($("#c1").value);render()}
  else if(a==="claim"){A.msg=await claim($("#inv").value);render()}
  else if(a==="atab"){A.tab=v;A.msg="";render()}
+ else if(a==="validate"){if(await setStatus(id,"CONFIRMEE",false)){A.msg="Commande validée et déplacée dans le suivi.";ordTab()}}
  else if(a==="cur"){cur=cur==="FCFA"?"EUR":"FCFA";LS.set("cm_cur",cur);render()}
  else if(a==="newp")formP(null);else if(a==="editp")formP(A.products.find(p=>p.id===id));else if(a==="savep")saveP(id);
  else if(a==="stock"){const p=A.products.find(x=>x.id===id);patchP(id,{inStock:!p.inStock})}
