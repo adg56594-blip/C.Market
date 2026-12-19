@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="C-market">
+<meta name="apple-mobile-web-app-title" content="CÉLESTE MARKET">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;700&display=swap">
 <style>
@@ -77,11 +77,35 @@ dialog::backdrop{background:rgba(5,15,30,.6)}@media(min-width:700px){dialog{marg
 .sp .panel img{width:56px;height:56px;object-fit:cover;border-radius:6px;background:var(--surf)}
 .sp .panel h3{font-size:16px}.sp .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
 .sp select{padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--card)}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* Identité CÉLESTE MARKET */
+:root{--bg:#f7faff;--card:#fff;--surf:#edf4ff;--sky:#dceaff;--ink:#102b4e;--mut:#627895;--pri:#1768c5;--pri2:#0b3977;--line:#d5e2f3;--go:#1768c5;--go2:#0b3977;--mint:#e7f1ff}
+body{background:var(--bg)}
+.btn{background:linear-gradient(135deg,#1768c5,#0b3977);box-shadow:0 8px 22px rgba(11,57,119,.14)}
+.btn:hover{background:#0b3977}
+.hero{padding:30px 0 24px}
+.hero h1{letter-spacing:-.035em}
+.hero-art{min-height:260px;border-radius:24px;background:radial-gradient(circle at 50% 40%,#e7f3ff 0,#b8d8ff 32%,#1b5eaa 100%);display:grid;place-items:center;position:relative;overflow:hidden;box-shadow:0 22px 55px rgba(11,57,119,.18)}
+.hero-art:before,.hero-art:after{content:"";position:absolute;border:1px solid rgba(255,255,255,.45);border-radius:50%;width:210px;height:210px;transform:rotateX(68deg)}
+.hero-art:after{width:270px;height:270px;transform:rotateY(68deg)}
+.hero-symbol{font-size:100px;color:white;text-shadow:0 8px 35px rgba(5,35,80,.45);animation:celesteFloat 5s ease-in-out infinite;z-index:1}
+@keyframes celesteFloat{0%,100%{transform:translateY(0) rotateY(-12deg)}50%{transform:translateY(-13px) rotateY(12deg)}}
+.intro3d{position:fixed;inset:0;z-index:50;background:radial-gradient(ellipse at center,#164f91 0,#071b38 72%);display:grid;place-items:center;color:white;transition:opacity .8s ease,visibility .8s ease}
+.intro3d.hide{opacity:0;visibility:hidden;pointer-events:none}
+.intro-core{display:grid;justify-items:center;gap:14px;text-align:center;perspective:900px}
+.intro-orb{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 32% 25%,#fff 0,#b9dcff 12%,#3986d6 42%,#092c62 76%);box-shadow:0 0 35px #8cc8ff,0 0 100px rgba(86,164,255,.6);animation:orbTurn 2.8s ease-in-out both}
+.intro-cross{font-size:76px;line-height:1;color:#fff;text-shadow:0 0 22px #fff;transform:translateZ(45px)}
+.intro-name{font:700 clamp(25px,6vw,38px) "Playfair Display",serif;letter-spacing:.12em}
+.intro-tag{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:#c7e2ff}
+@keyframes orbTurn{0%{transform:rotateY(-180deg) scale(.2);opacity:0}65%{transform:rotateY(18deg) scale(1.08);opacity:1}100%{transform:rotateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.intro-orb,.hero-symbol{animation:none}.intro3d{transition:none}}
+
 </style>
 </head>
 <body>
+<div class="intro3d" id="intro3d" aria-label="Introduction Céleste Market"><div class="intro-core"><div class="intro-orb"><span class="intro-cross">✝</span></div><div class="intro-name">CÉLESTE MARKET</div><div class="intro-tag">La boutique du Christianisme Céleste</div></div></div>
 <div id="app"></div>
+<script>window.addEventListener("DOMContentLoaded",()=>{const intro=document.getElementById("intro3d");if(!intro)return;const reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;window.setTimeout(()=>intro.classList.add("hide"),reduce?500:3200);window.setTimeout(()=>intro.remove(),reduce?1300:4100)});</script>
 <nav class="tabs" id="tabs" aria-label="Navigation"></nav>
 <dialog id="dp"><div class="sh" id="dpb"></div></dialog>
 <dialog id="dc"><div class="sh" id="dcb"></div></dialog>
