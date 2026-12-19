@@ -123,6 +123,66 @@ body{background:var(--bg)}
 @keyframes emblemReveal{0%{opacity:0;transform:scale(.86);filter:drop-shadow(0 0 0 rgba(0,0,0,0))}65%{opacity:1;transform:scale(1.025)}100%{opacity:1;transform:scale(1);filter:drop-shadow(0 14px 24px rgba(0,0,0,.18))}}
 @media(prefers-reduced-motion:reduce){.rainbow-mark,.hero-emblem{animation:none}}
 
+
+/* Administration professionnelle CÉLESTE MARKET */
+.sp{background:#f3f7fd;min-height:100vh}
+.sp #app{min-height:100vh}
+.sp .bar{position:sticky;top:0;z-index:8;background:rgba(255,255,255,.96);backdrop-filter:blur(14px);padding:14px clamp(16px,4vw,34px);border-bottom:1px solid #d9e5f4;box-shadow:0 5px 22px rgba(15,47,86,.06)}
+.sp .bar:before{content:"CÉLESTE MARKET · ADMINISTRATION";display:block;width:100%;font-size:10px;font-weight:800;letter-spacing:.16em;color:#1768c5;order:-1}
+.sp .bar .av{width:44px;height:44px;background:linear-gradient(145deg,#287bd3,#0b3977);box-shadow:0 5px 14px rgba(11,57,119,.2)}
+.sp .bar .who b{font-size:14px;color:#102b4e}
+.sp .bar .who small{font-size:12px}
+.sp .wrap{max-width:1240px;padding:26px clamp(14px,3vw,30px) 48px}
+.sp .chips{position:sticky;top:76px;z-index:7;display:flex;gap:8px;overflow-x:auto;padding:12px;margin:0 0 22px;background:rgba(243,247,253,.94);border:1px solid #dce7f5;border-radius:16px;backdrop-filter:blur(12px)}
+.sp .chips button{flex:none;border:1px solid #d5e2f3;background:#fff;color:#36516f;border-radius:11px;padding:10px 17px;font-weight:700;min-height:44px;transition:background .18s,transform .18s,box-shadow .18s}
+.sp .chips button[aria-pressed=true]{background:linear-gradient(135deg,#1768c5,#0b3977);border-color:#0b3977;color:#fff;box-shadow:0 7px 18px rgba(11,57,119,.2)}
+.sp .chips button:hover{transform:translateY(-1px)}
+.sp #ab{min-width:0}
+.sp #ab>.btn{margin:0 0 14px}
+.sp .panel,.sp .ord{border:1px solid #dce6f2;border-radius:16px;background:#fff;padding:18px;margin:12px 0;box-shadow:0 5px 18px rgba(16,43,78,.045);transition:box-shadow .18s,border-color .18s}
+.sp .panel:hover,.sp .ord:hover{border-color:#b9d1ed;box-shadow:0 10px 26px rgba(16,43,78,.08)}
+.sp .panel{grid-template-columns:72px minmax(0,1fr);gap:14px}
+.sp .panel img{width:72px;height:82px;border-radius:11px;object-fit:cover}
+.sp .panel h3,.sp .ord h3{font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-size:15px;font-weight:800;color:#102b4e;margin-bottom:5px}
+.sp .acts{gap:8px;margin-top:5px}
+.sp .btn{border-radius:11px;box-shadow:0 5px 14px rgba(21,128,61,.12)}
+.sp .btn.alt{background:#fff;color:#1456a0;border:1px solid #c8d9ee;box-shadow:none}
+.sp .btn.alt:hover{background:#edf5ff}
+.sp .btn.dng{color:#b42318;border-color:#f0c5c1;background:#fff;box-shadow:none}
+.sp .fld{font-size:13px;color:#294766;margin:14px 0}
+.sp .fld input,.sp .fld textarea,.sp .fld select,.sp select{border:1px solid #d3dfed;border-radius:11px;background:#fff;padding:12px}
+.sp .fld input:focus,.sp .fld textarea:focus,.sp .fld select:focus,.sp select:focus{border-color:#287bd3;outline:3px solid rgba(40,123,211,.12)}
+.sp .pill{background:#e8f1fd;color:#1456a0;border:1px solid #d2e3f8;padding:5px 11px}
+.sp .center{box-shadow:0 22px 60px rgba(11,57,119,.12);border-radius:22px;padding:36px 26px}
+.sp .logo{background:#fff;border:1px solid #dce8f7;box-shadow:0 8px 24px rgba(11,57,119,.12);overflow:hidden}
+.sp .logo img{width:48px;height:48px;object-fit:contain}
+.sp .center h2{font-size:27px;color:#0b3977}
+.sp .mut{line-height:1.65}
+.sp .err{background:#fff1f0;border:1px solid #ffd8d4;border-radius:10px;padding:9px 12px}
+.sp .ok{background:#ecfdf3;border:1px solid #b7ebc9;color:#17633a}
+.sp #orderList{display:grid;gap:12px}
+.sp #orderList .ord{margin:0}
+.sp #orderList .ord p{line-height:1.65;overflow-wrap:anywhere}
+.sp #orderList .ord .stack{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.sp #orderList .ord .stack .btn{width:100%}
+.sp [hidden]{display:none!important}
+@media(min-width:820px){
+ .sp #orderList{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ .sp #orderList .ord{height:100%}
+}
+@media(max-width:560px){
+ .sp .bar{gap:9px;padding:12px}
+ .sp .bar:before{font-size:9px}
+ .sp .bar .who{min-width:110px}
+ .sp .bar>.btn{padding:8px 10px;font-size:12px}
+ .sp .wrap{padding:18px 12px 36px}
+ .sp .chips{top:70px;padding:8px}
+ .sp .panel{grid-template-columns:58px minmax(0,1fr);padding:13px;gap:10px}
+ .sp .panel img{width:58px;height:68px}
+ .sp .acts .btn{flex:1 1 125px}
+ .sp #orderList .ord{padding:14px}
+}
+
 </style>
 </head>
 <body>
