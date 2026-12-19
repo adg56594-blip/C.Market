@@ -114,20 +114,14 @@ body{background:var(--bg)}
 .brand span{display:block;font-size:11px;line-height:1.3}
 .hero-art{background:radial-gradient(circle at 50% 45%,#fff 0,#e9f4ff 42%,#c4def9 100%)}
 .hero-emblem{width:min(88%,340px);height:230px;object-fit:contain;filter:drop-shadow(0 16px 20px rgba(10,45,90,.18));animation:emblemHover 5s ease-in-out infinite}
-@keyframes emblemHover{0%,100%{transform:translateY(0) rotateY(-5deg)}50%{transform:translateY(-10px) rotateY(5deg)}}
+@keyframes emblemHover{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}50%{transform:translateY(-10px) rotateY(5deg)}}
 .intro3d{background:radial-gradient(ellipse at center,#fff 0,#eaf4ff 48%,#0b3977 100%);overflow:hidden}
 .intro-core{position:relative;z-index:2;gap:12px}
-.rainbow-stage{width:min(84vw,390px);aspect-ratio:1;position:relative;display:grid;place-items:center;perspective:1000px}
-.rainbow-ring{position:absolute;inset:4%;border-radius:50%;background:conic-gradient(#e31e2b 0 58deg,#ffe21c 58deg 116deg,#078c55 116deg 174deg,#159bd7 174deg 232deg,#65469a 232deg 290deg,#e31e2b 290deg 360deg);transform:rotateX(67deg) rotateZ(-15deg);animation:rainbowOrbit 3.6s ease-in-out infinite;filter:drop-shadow(0 12px 24px rgba(8,38,80,.25))}
-.rainbow-ring:after{content:"";position:absolute;inset:12%;border-radius:50%;background:linear-gradient(145deg,#fff,#eaf4ff);box-shadow:inset 0 0 25px rgba(13,71,161,.16)}
-.rainbow-mark{position:relative;z-index:2;width:66%;height:76%;object-fit:contain;filter:drop-shadow(0 12px 20px rgba(0,0,0,.22));animation:markRise 2.4s cubic-bezier(.2,.8,.2,1) both}
-@keyframes rainbowOrbit{0%{transform:rotateX(67deg) rotateZ(-25deg) scale(.68)}50%{transform:rotateX(67deg) rotateZ(155deg) scale(1.04)}100%{transform:rotateX(67deg) rotateZ(335deg) scale(.68)}}
-@keyframes markRise{0%{opacity:0;transform:translateY(30px) rotateY(-90deg) scale(.6)}100%{opacity:1;transform:translateY(0) rotateY(0) scale(1)}}
-.intro-name{color:#0b3977;text-shadow:0 2px 0 #fff}
-.intro-tag{color:#fff;background:#0b3977;border-radius:99px;padding:7px 14px;letter-spacing:.12em}
-.sp .logo{background:#fff;border:2px solid #d5e2f3;overflow:hidden}
-.sp .logo img{width:100%;height:100%;object-fit:contain;padding:3px}
-@media(prefers-reduced-motion:reduce){.rainbow-ring,.rainbow-mark,.hero-emblem{animation:none}}
+.rainbow-stage{width:min(92vw,520px);aspect-ratio:1.05;position:relative;display:grid;place-items:center;perspective:none}
+.rainbow-ring{display:none}
+.rainbow-mark{position:relative;z-index:2;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 14px 24px rgba(0,0,0,.18));animation:emblemReveal 2.2s cubic-bezier(.2,.8,.2,1) both}
+@keyframes emblemReveal{0%{opacity:0;transform:scale(.86);filter:drop-shadow(0 0 0 rgba(0,0,0,0))}65%{opacity:1;transform:scale(1.025)}100%{opacity:1;transform:scale(1);filter:drop-shadow(0 14px 24px rgba(0,0,0,.18))}}
+@media(prefers-reduced-motion:reduce){.rainbow-mark,.hero-emblem{animation:none}}
 
 </style>
 </head>
