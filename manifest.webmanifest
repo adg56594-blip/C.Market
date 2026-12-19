@@ -1,7 +1,7 @@
 {
-  "name": "C-market – Mode & Prêt-à-Porter",
-  "short_name": "C-market",
-  "description": "Boutique de mode C-market : commandez en un clic sur WhatsApp.",
+  "name": "CÉLESTE MARKET – Boutique des fidèles",
+  "short_name": "CÉLESTE MARKET",
+  "description": "Boutique en ligne dédiée aux articles du Christianisme Céleste.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
