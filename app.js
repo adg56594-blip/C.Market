@@ -95,37 +95,70 @@ function checkout(){
  $("#dcb").innerHTML=done?`<button class="x" data-a="close" aria-label="Fermer">✕</button><h2>Commande envoyée</h2><div class="ok">Votre récapitulatif <b>${esc(done)}</b> est prêt dans WhatsApp. Envoyez le message : CÉLESTE MARKET confirmera votre commande et vous enverra le reçu officiel.</div><button class="btn" data-a="close">Retour à la boutique</button>`:
  `<button class="x" data-a="close" aria-label="Fermer">✕</button><h2>Finaliser la commande</h2><p class="mut">Aucune inscription requise. CÉLESTE MARKET prépare votre reçu officiel et vous l’envoie sur WhatsApp.</p>
  <label class="fld">Nom *<input id="fn" autocomplete="family-name"></label><label class="fld">Prénom *<input id="fp" autocomplete="given-name"></label><label class="fld">Numéro WhatsApp * (ex : +229 98 18 47 59)<input id="fw" type="tel" autocomplete="tel"></label><label class="fld">Localisation / adresse de livraison *<input id="fa" autocomplete="street-address"></label><label class="fld">Note pour la boutique (facultatif)<textarea id="fo" rows="2"></textarea></label>
- <p class="lbl">Mode de règlement souhaité</p>${Object.keys(PAY).map((k,i)=>`<label class="pay"><input type="radio" name="pay" value="${k}" ${i===0?"checked":""}><span><b>${PAY[k][0]}</b><small>${PAY[k][1]}</small></span></label>`).join("")}
+ <p class="lbl">Comment souhaitez-vous payer ?</p>
+ <label class="pay"><input type="radio" name="paymentPlan" value="FULL" checked><span><b>Payer en totalité</b><small>Régler toute la commande en une seule fois.</small></span></label>
+ <label class="pay"><input type="radio" name="paymentPlan" value="INSTALLMENTS"><span><b>Payer par tranches</b><small>Choisissez le montant de votre premier versement. Vous pourrez régler le solde progressivement.</small></span></label>
+ <label class="fld" id="installmentBox" style="display:none">Montant de votre premier versement (FCFA)<input id="firstPay" type="number" min="100" step="100" inputmode="numeric" placeholder="Ex. 10 000"></label>
+ <p class="lbl">Moyen de règlement</p>${Object.keys(PAY).map((k,i)=>`<label class="pay"><input type="radio" name="pay" value="${k}" ${i===0?"checked":""}><span><b>${PAY[k][0]}</b><small>${PAY[k][1]}</small></span></label>`).join("")}
  ${sums(t)}<p class="err" id="fe"></p><div class="stack"><button class="btn" data-a="send">Confirmer ma commande</button></div>`;
  if(!$("#dc").open)$("#dc").showModal()}
 async function send(){
  const v=id=>$(id).value.trim(),nom=v("#fn"),pre=v("#fp"),tel=v("#fw"),adr=v("#fa"),note=v("#fo");
  if(!nom||!pre||tel.length<6||adr.length<4){$("#fe").textContent="Renseignez le nom, le prénom, un numéro WhatsApp valide et l’adresse de livraison.";return}
- const t=totals(),ref="CM-"+(1000+Math.floor(Math.random()*9000)),pay=$("input[name=pay]:checked").value,client=(pre+" "+nom).slice(0,80);
+ if(!db){$("#fe").textContent="La connexion à la base de données est indisponible. Votre commande n’a pas été enregistrée. Réessayez plus tard.";return}
+ const button=$('[data-a="send"]');if(button?.disabled)return;if(button)button.disabled=true;
+ const t=totals(),ref="CM-"+(1000+Math.floor(Math.random()*9000)),pay=$("input[name=pay]:checked").value,paymentPlan=$("input[name=paymentPlan]:checked").value,client=(pre+" "+nom).slice(0,80);
+ const requestedFcfa=paymentPlan==="FULL"?eurFcfa(t.tot):Math.floor(Number($("#firstPay")?.value||0)/100)*100;
+ if(paymentPlan==="INSTALLMENTS"&&(!Number.isFinite(requestedFcfa)||requestedFcfa<100||requestedFcfa>=eurFcfa(t.tot))){$("#fe").textContent="Pour payer par tranches, indiquez un premier versement d’au moins 100 FCFA et inférieur au total.";if(button)button.disabled=false;return}
+ const requestedInitialPaymentEur=paymentPlan==="FULL"?t.tot:requestedFcfa/R;
  const lines=cart.map(l=>{const p=prod(l.id);return `${l.q}x ${p.name}${l.sz?" (Option "+l.sz+")":""}${l.col?" ("+l.col+")":""} — ${F(p.priceEur*l.q)}`});
- const msg=["🛍️ *NOUVELLE COMMANDE — CÉLESTE MARKET* ✨","Réf : *"+ref+"*","","👕 *Articles commandés :*",...lines.map(l=>"• "+l),"","💶 *Récapitulatif :*","Sous-total : "+F(t.sub),...(t.pc?[`Code promo (${promo} -${t.pc}%) : -${F(t.ds)}`]:[]),"Livraison : "+(t.dl?F(t.dl):"Offerte"),"*TOTAL À RÉGLER : "+F(t.tot)+"*","","💳 *Paiement souhaité :* "+PAY[pay][0],"","📦 *Livraison & coordonnées :*","Client : "+client,"WhatsApp : "+tel,"Localisation : "+adr,...(note?["Note : "+note]:[]),"","Merci de confirmer ma commande 🙏"].join("\n");
- const rec={ref,tracking:rid(32),id:rid(20),date:new Date().toLocaleString("fr-FR"),total:F(t.tot),items:lines.join(" ; ").slice(0,1000)};
- const saving=saveOrder(rec,lines,t,client,tel,adr,note,pay,msg,promo);
- window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`,"_blank");
+ const msg=["🛍️ *NOUVELLE COMMANDE — CÉLESTE MARKET* ✨","Réf : *"+ref+"*","","👕 *Articles commandés :*",...lines.map(l=>"• "+l),"","💶 *Récapitulatif :*","Sous-total : "+F(t.sub),...(t.pc?[`Code promo (${promo} -${t.pc}%) : -${F(t.ds)}`]:[]),"Livraison : "+(t.dl?F(t.dl):"Offerte"),"*TOTAL COMMANDE : "+F(t.tot)+"*","","💳 *Mode de paiement :* "+(paymentPlan==="FULL"?"Paiement intégral":"Paiement par tranches"),"Premier versement souhaité : "+F(requestedInitialPaymentEur),"Moyen de règlement : "+PAY[pay][0],"","📦 *Livraison & coordonnées :*","Client : "+client,"WhatsApp : "+tel,"Localisation : "+adr,...(note?["Note : "+note]:[]),"","Merci de confirmer ma commande 🙏"].join("\n");
+ const rec={ref,tracking:rid(32),id:rid(20),orderId:null,paymentPlan,requestedInitialPaymentEur,paidAmountEur:0,date:new Date().toLocaleString("fr-FR"),total:F(t.tot),items:lines.join(" ; ").slice(0,1000)};
+ rec.orderId=rec.id;
+ const waUrl=`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`;
+ const waWindow=window.open("about:blank","_blank");
+ try{await saveOrder(rec,lines,t,client,tel,adr,note,pay,msg,promo,paymentPlan,requestedInitialPaymentEur)}
+ catch(e){
+  if(waWindow)waWindow.close();
+  console.warn("Commande non enregistrée",e);
+  $("#fe").textContent="Commande non enregistrée dans la base de données ("+(e.code||"erreur de connexion")+"). Vérifiez la connexion puis réessayez. Votre panier a été conservé.";
+  if(button)button.disabled=false;
+  return;
+ }
+ if(waWindow)waWindow.location.href=waUrl;else location.href=waUrl;
  const o=LS.get("cm_orders",[]);o.unshift(rec);LS.set("cm_orders",o.slice(0,50));
- cart=[];promo=null;done=ref;save();render();checkout();await saving}
-async function saveOrder(rec,lines,t,client,tel,adr,note,pay,msg,promoCode){
- if(!db)return;
- try{
-  const now=serverTimestamp(),sig=await sha(JSON.stringify([rec.ref,rec.total,rec.items,Date.now()]));
-  await setDoc(doc(db,"order_statuses",rec.tracking),{orderRef:rec.ref,status:"EN_ATTENTE_ADMIN",createdAt:now,updatedAt:now});
-  const d={orderRef:rec.ref,dateLabel:rec.date.slice(0,40),itemsSummary:rec.items,lineItems:lines.slice(0,50),itemCount:Math.min(200,cartCountOf(lines)),subtotalEur:Math.max(.01,t.sub),discountPercent:t.pc,discountAmountEur:t.ds,deliveryFeeEur:t.dl,totalEur:Math.max(.01,t.tot),totalFormatted:rec.total,customerName:client,customerPhone:tel.slice(0,30),deliveryAddress:adr.slice(0,240),paymentMethod:pay,status:"EN_ATTENTE_ADMIN",whatsappMessage:msg.slice(0,3000),merchantNumber:"+"+WHATSAPP,receiptSignature:sig,trackingId:rec.tracking,createdAt:now,updatedAt:now};
-  if(note)d.orderNote=note.slice(0,240);if(promoCode)d.appliedPromoCode=promoCode;
-  await setDoc(doc(db,"store_orders",rec.id),d)}catch(e){console.warn("Commande non enregistrée",e)}}
+ cart=[];promo=null;done=ref;save();render();checkout()
+}
+async function saveOrder(rec,lines,t,client,tel,adr,note,pay,msg,promoCode,paymentPlan,requestedInitialPaymentEur){
+ if(!db)throw new Error("firestore-unavailable");
+ const now=serverTimestamp(),sig=await sha(JSON.stringify([rec.ref,rec.total,rec.items,Date.now()]));
+ const total=Math.max(.01,t.tot),statusRef=doc(db,"order_statuses",rec.tracking);
+ const statusData={orderRef:rec.ref,status:"EN_ATTENTE_ADMIN",paymentPlan,totalEur:total,paidAmountEur:0,balanceEur:total,paymentStatus:"UNPAID",paymentHistory:[],createdAt:now,updatedAt:now};
+ const d={orderRef:rec.ref,dateLabel:rec.date.slice(0,40),itemsSummary:rec.items,lineItems:lines.slice(0,50),itemCount:Math.min(200,cartCountOf(lines)),subtotalEur:Math.max(.01,t.sub),discountPercent:t.pc,discountAmountEur:t.ds,deliveryFeeEur:t.dl,totalEur:total,totalFormatted:rec.total,customerName:client,customerPhone:tel.slice(0,30),deliveryAddress:adr.slice(0,240),paymentMethod:pay,paymentPlan,requestedInitialPaymentEur,paidAmountEur:0,balanceEur:total,paymentStatus:"UNPAID",paymentHistory:[],status:"EN_ATTENTE_ADMIN",whatsappMessage:msg.slice(0,3000),merchantNumber:"+"+WHATSAPP,receiptSignature:sig,trackingId:rec.tracking,createdAt:now,updatedAt:now};
+ if(note)d.orderNote=note.slice(0,240);if(promoCode)d.appliedPromoCode=promoCode;
+ const batch=writeBatch(db);batch.set(statusRef,statusData);batch.set(doc(db,"store_orders",rec.id),d);await batch.commit()
+}
 const cartCountOf=l=>l.reduce((a,s)=>a+(parseInt(s)||1),0);
 
 /* ---------- mes commandes ---------- */
 async function ordersView(){
  const o=LS.get("cm_orders",[]);
- $("#app").innerHTML=head()+`<div class="wrap"><h2>Mes commandes</h2>${o.length?o.map(x=>`<div class="ord"><h3>${esc(x.ref)}</h3><p class="mut">${esc(x.date)}</p><p>${esc(x.items)}</p><b>${esc(x.total)}</b> <span class="pill" id="st-${esc(x.tracking)}">…</span><div class="stack"><a class="btn alt sm" target="_blank" rel="noopener" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Bonjour CÉLESTE MARKET, concernant ma commande "+x.ref)}">Discuter avec CÉLESTE MARKET</a></div></div>`).join(""):`<p class="mut">Aucune commande enregistrée. Vos commandes envoyées à CÉLESTE MARKET apparaîtront ici.</p>`}</div>`;
+ $("#app").innerHTML=head()+`<div class="wrap"><h2>Mes commandes et paiements</h2>${o.length?o.map(x=>`<div class="ord"><h3>${esc(x.ref)}</h3><p class="mut">${esc(x.date)}</p><p>${esc(x.items)}</p><b>${esc(x.total)}</b> <span class="pill" id="st-${esc(x.tracking)}">Chargement…</span><div id="payment-${esc(x.tracking)}" class="mut">Chargement du suivi de paiement…</div><div class="stack"><a class="btn alt sm" target="_blank" rel="noopener" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Bonjour CÉLESTE MARKET, concernant ma commande "+x.ref)}">Discuter avec CÉLESTE MARKET</a></div></div>`).join(""):`<p class="mut">Aucune commande enregistrée. Vos commandes apparaîtront ici.</p>`}</div>`;
  if(!db)return;
- for(const x of o){try{const s=await getDoc(doc(db,"order_statuses",x.tracking));const e=document.getElementById("st-"+x.tracking);if(e)e.textContent=s.exists()?(ST[s.data().status]||s.data().status):"Envoyée"}catch{const e=document.getElementById("st-"+x.tracking);if(e)e.textContent="Envoyée"}}}
-
+ for(const x of o){
+  const box=document.getElementById("payment-"+x.tracking);
+  try{
+   const snap=await getDoc(doc(db,"order_statuses",x.tracking)),se=document.getElementById("st-"+x.tracking);
+   if(!snap.exists()){if(se)se.textContent="Envoyée";if(box)box.textContent="Suivi de paiement indisponible pour cette ancienne commande.";continue}
+   const d=snap.data();
+   if(se)se.textContent=ST[d.status]||d.status||"Envoyée";
+   if(!box)continue;
+   if(typeof d.totalEur!=="number"){box.textContent="Le suivi détaillé des paiements est disponible pour les commandes créées après la mise à jour.";continue}
+   const total=Number(d.totalEur)||0,paid=Number(d.paidAmountEur)||0,balance=Math.max(0,Number(d.balanceEur??(total-paid))),pct=total?Math.min(100,paid/total*100):0;
+   box.innerHTML=`<p><b>Mode :</b> ${d.paymentPlan==="INSTALLMENTS"?"Paiement par tranches":"Paiement intégral"}</p><p><b>Déjà payé :</b> ${F(paid)} · <b>Reste :</b> ${F(balance)}</p><div style="height:9px;background:var(--surf);border-radius:99px;overflow:hidden"><div style="height:9px;width:${pct}%;background:var(--go)"></div></div><small>${pct.toFixed(0)} % réglé · ${d.paymentStatus==="PAID"?"Paiement terminé":d.paymentStatus==="PARTIAL"?"Paiement partiel":"En attente de confirmation des versements"}</small>${(d.paymentHistory||[]).length?`<p><b>Historique des versements</b></p>${d.paymentHistory.map(p=>`<p class="mut">• ${esc(p.dateLabel||"Date non précisée")} : ${esc(p.amountFormatted||F(p.amountEur||0))}</p>`).join("")}`:""}`;
+  }catch{if(box)box.textContent="Impossible de charger le suivi. Réessayez plus tard."}
+ }
+}
 /* ================== ESPACE ADMIN ================== */
 const A={user:null,ready:false,isSuper:false,isAdmin:false,unlocked:false,tab:"prod",products:[],orders:[],invites:[],msg:"",edit:null,busy:false,link:"",confirmDel:null};
 if(auth)onAuthStateChanged(auth,async u=>{A.user=u;A.ready=false;A.unlocked=false;if(view==="admin")render();if(u)await checkAdmin();A.ready=true;if(view==="admin")render()});
@@ -176,16 +209,16 @@ function adminView(){
  if(A.tab==="prod")prodTab();else if(A.tab==="orders")ordTab();else invTab()}
 async function prodTab(){
  const b=$("#ab");b.innerHTML=`<button class="btn" data-a="newp">+ Ajouter un article</button><p class="mut" id="pl">Chargement…</p>`;
- try{const s=A.isSuper?await getDocs(collection(db,"products")):await getDocs(query(collection(db,"products"),where("active","==",true)));A.products=s.docs.map(d=>fromDoc(d.id,d.data())).filter(p=>Object.prototype.hasOwnProperty.call(CATS,p.category)).filter(p=>Object.prototype.hasOwnProperty.call(CATS,p.category))}catch(e){A.msg="Lecture des produits refusée.";A.products=[]}
+ try{const s=A.isSuper?await getDocs(collection(db,"products")):await getDocs(query(collection(db,"products"),where("active","==",true)));A.products=s.docs.map(d=>fromDoc(d.id,d.data())).filter(p=>Object.prototype.hasOwnProperty.call(CATS,p.category))}catch(e){A.msg="Lecture des produits refusée.";A.products=[]}
  const L=A.products;$("#pl").outerHTML=L.length?L.map(p=>`<div class="panel"><img src="${esc(p.img)}" alt=""><div><h3>${esc(p.name)}</h3><span class="mut">${esc(CATS[p.category]||p.category)} · ${M(p.priceEur)} ${p.active?"":"· masqué"} ${p.inStock?"":"· épuisé"}</span></div><div class="acts"><button class="btn alt sm" data-a="editp" data-id="${esc(p.id)}">Modifier</button><button class="btn alt sm" data-a="stock" data-id="${esc(p.id)}">${p.inStock?"Marquer épuisé":"Remettre en stock"}</button><button class="btn alt sm" data-a="vis" data-id="${esc(p.id)}">${p.active?"Masquer":"Afficher"}</button>${A.confirmDel===p.id?`<button class="btn dng sm" data-a="delp" data-id="${esc(p.id)}">Confirmer la suppression</button>`:`<button class="btn dng sm" data-a="askdel" data-id="${esc(p.id)}">Supprimer</button>`}</div></div>`).join(""):`<p class="mut">Aucun article dans la boutique. Ajoutez votre premier article céleste.</p>`}
 function formP(p){
- const e=p||{name:"",category:"VESTES",priceEur:0,description:""};
+ const e=p||{name:"",category:"VETEMENTS",priceEur:0,description:""};
  const pv=x=>x?(cur==="FCFA"?eurFcfa(x):x.toFixed(2)):"";
  $("#dfb").innerHTML=`<button class="x" data-a="close" aria-label="Fermer">✕</button><h2>${p?"Modifier":"Ajouter"} un article</h2>
  <p class="mut">Seulement les informations essentielles sont demandées.</p>
  <label class="fld">Photo (facultatif)<input id="f-file" type="file" accept="image/*"></label>
  <label class="fld">Nom de l’article *<input id="f-name" maxlength="80" value="${esc(e.name)}" placeholder="Ex. Soutane blanche"></label>
- <label class="fld">Catégorie<select id="f-cat">${(Object.prototype.hasOwnProperty.call(CATS,e.category)&&["VESTES","ROBES","HAUTS","PANTALONS"].includes(e.category)?[]:[`<option value="" selected disabled>Choisissez une catégorie compatible</option>`]).join("")}${Object.entries(CATS).filter(([k])=>["VESTES","ROBES","HAUTS","PANTALONS"].includes(k)).map(([k,v])=>`<option value="${k}" ${e.category===k?"selected":""}>${v}</option>`).join("")}</select></label>
+ <label class="fld">Catégorie<select id="f-cat">${Object.entries(STORE_CATS).map(([k,v])=>`<option value="${k}" ${e.category===k?"selected":""}>${v}</option>`).join("")}</select></label>
  <label class="fld">Prix (${cur==="FCFA"?"FCFA":"€"}) *<input id="f-price" inputmode="decimal" value="${pv(e.priceEur)}" placeholder="Ex. 5000"></label>
  <label class="fld">Description (facultatif)<textarea id="f-desc" rows="2" maxlength="1000" placeholder="Quelques informations sur l’article…">${esc(e.description||"")}</textarea></label>
  <p class="err" id="fe2"></p><button class="btn" style="width:100%" data-a="savep" data-id="${esc(p?.id||"")}">${p?"Enregistrer les modifications":"Ajouter le produit"}</button>`;
@@ -200,7 +233,7 @@ async function saveP(id){
  if(!price||price>50000)return err("Indiquez un prix valide.");
  const existing=id?A.products.find(p=>p.id===id):null;
  const category=v("#f-cat");
- if(!["VESTES","ROBES","HAUTS","PANTALONS"].includes(category))return err("Choisissez une catégorie autorisée.");
+ if(!Object.prototype.hasOwnProperty.call(STORE_CATS,category))return err("Choisissez une catégorie autorisée.");
  const oldColors=existing?.cols||[];
  const d={name,subtitle:(existing?.subtitle||name).slice(0,120),category,priceEur:price,fabric:(existing?.fabric||"Non précisé").slice(0,240),description:(desc.length>=5?desc:(desc?desc+" — article céleste":"Article céleste." )).slice(0,1000),careNote:(existing?.careNote||"Non précisé").slice(0,240),sizes:(existing?.sizes?.length?existing.sizes:["Taille unique"]).slice(0,10),colorNames:(oldColors.length?oldColors.map(x=>x[0]):["Blanc"]).slice(0,8),colorHexes:(oldColors.length?oldColors.map(x=>0xFF000000+parseInt(x[1].replace("#",""),16)):[0xFFFFFFFF]).slice(0,8),outOfStockSizes:(existing?.oos||[]).slice(0,10),updatedAt:serverTimestamp()};
  if(existing?.originalPriceEur)d.originalPriceEur=existing.originalPriceEur;
@@ -214,14 +247,31 @@ async function saveP(id){
 async function patchP(id,f){try{await updateDoc(doc(db,"products",id),{...f,updatedAt:serverTimestamp()});loadCatalog();prodTab()}catch(e){A.msg="Action refusée.";render()}}
 
 async function ordTab(){
- const b=$("#ab");b.innerHTML=`<p class="mut">Chargement des commandes…</p>`;
- try{const s=await getDocs(query(collection(db,"store_orders"),orderBy("createdAt","desc"),limit(100)));A.orders=s.docs.map(d=>({id:d.id,...d.data()}))}catch{A.orders=[];b.innerHTML=`<p class="err">Lecture des commandes refusée.</p>`;return}
- b.innerHTML=A.orders.length?A.orders.map(o=>`<div class="ord"><h3>${esc(o.orderRef)} · ${esc(o.totalFormatted)}</h3><p class="mut">${esc(o.dateLabel)} · ${esc(o.customerName)} · ${esc(o.customerPhone)}</p><p>${esc(o.itemsSummary)}</p><p class="mut">Livraison : ${esc(o.deliveryAddress)}${o.orderNote?" · Note : "+esc(o.orderNote):""}<br>Règlement : ${esc(PAY[o.paymentMethod]?.[0]||o.paymentMethod)}</p>
- <label class="fld">Statut<select data-a="status" data-id="${esc(o.id)}">${Object.entries(ST).map(([k,t])=>`<option value="${k}" ${o.status===k?"selected":""}>${t}</option>`).join("")}</select></label>
- <div class="stack"><button class="btn sm" data-a="receipt" data-id="${esc(o.id)}">Envoyer le reçu sur WhatsApp</button><button class="btn alt sm" data-a="print" data-id="${esc(o.id)}">Imprimer le reçu</button><button class="btn dng sm" data-a="delo" data-id="${esc(o.id)}">Supprimer</button></div></div>`).join(""):`<p class="mut">Aucune commande pour l’instant.</p>`}
+ const b=$("#ab");b.innerHTML=`<p class="mut">Chargement des commandes et des paiements…</p>`;
+ try{const s=await getDocs(query(collection(db,"store_orders"),orderBy("createdAt","desc"),limit(500)));A.orders=s.docs.map(d=>({id:d.id,...d.data()}))}catch{A.orders=[];b.innerHTML=`<p class="err">Lecture des commandes refusée.</p>`;return}
+ const totalOrders=A.orders.length,totalPaid=A.orders.reduce((n,o)=>n+(Number(o.paidAmountEur)||0),0),totalBalance=A.orders.reduce((n,o)=>n+Math.max(0,(Number(o.totalEur)||0)-(Number(o.paidAmountEur)||0)),0);
+ b.innerHTML=`<div class="ord"><h3>Vue d’ensemble des paiements</h3><p>Commandes affichées : <b>${totalOrders}</b></p><p>Montant encaissé et confirmé : <b>${F(totalPaid)}</b></p><p>Solde total restant : <b>${F(totalBalance)}</b></p></div><label class="fld">Rechercher un client, une référence ou un numéro<input id="orderFilter" placeholder="Nom, référence, téléphone…"></label><div id="orderList">${A.orders.length?A.orders.map(o=>`<div class="ord" data-order-search="${esc((o.customerName+" "+o.customerPhone+" "+o.orderRef).toLowerCase())}"><h3>${esc(o.orderRef)} · ${esc(o.totalFormatted)}</h3><p class="mut">${esc(o.dateLabel)} · ${esc(o.customerName)} · ${esc(o.customerPhone)}</p><p>${esc(o.itemsSummary)}</p><p class="mut">Livraison : ${esc(o.deliveryAddress)}${o.orderNote?" · Note : "+esc(o.orderNote):""}<br>Mode de paiement : ${o.paymentPlan==="INSTALLMENTS"?"Par tranches":"Intégral"} · Moyen : ${esc(PAY[o.paymentMethod]?.[0]||o.paymentMethod)}</p><p><b>Premier versement souhaité :</b> ${F(Number(o.requestedInitialPaymentEur)||0)}</p><p><b>Payé :</b> ${F(Number(o.paidAmountEur)||0)} · <b>Reste :</b> ${F(Math.max(0,(Number(o.totalEur)||0)-(Number(o.paidAmountEur)||0)))}</p>
+ <label class="fld">Enregistrer un versement reçu (FCFA)<input id="payment-amount-${esc(o.id)}" type="number" min="100" step="100" inputmode="numeric" placeholder="Montant reçu"></label><button class="btn alt sm" data-a="addpayment" data-id="${esc(o.id)}">Confirmer le versement reçu</button>
+ <label class="fld">Statut de la commande<select data-a="status" data-id="${esc(o.id)}">${Object.entries(ST).map(([k,t])=>`<option value="${k}" ${o.status===k?"selected":""}>${t}</option>`).join("")}</select></label>
+ <div class="stack"><button class="btn sm" data-a="receipt" data-id="${esc(o.id)}">Envoyer le reçu sur WhatsApp</button><button class="btn alt sm" data-a="print" data-id="${esc(o.id)}">Imprimer le reçu</button><button class="btn dng sm" data-a="delo" data-id="${esc(o.id)}">Supprimer</button></div></div>`).join(""):`<p class="mut">Aucune commande pour l’instant.</p>`}</div>`;
+ const filter=$("#orderFilter");if(filter)filter.addEventListener("input",()=>{const q=filter.value.toLowerCase().trim();$$("[data-order-search]").forEach(el=>el.hidden=!el.dataset.orderSearch.includes(q))})
+}
+async function recordPayment(id){
+ const o=A.orders.find(x=>x.id===id),input=$("#payment-amount-"+id),fcfa=Math.floor(Number(input?.value||0)/100)*100;
+ if(!o||!Number.isFinite(fcfa)||fcfa<100){A.msg="Indiquez un versement reçu d’au moins 100 FCFA.";render();return}
+ const amountEur=fcfa/R,total=Number(o.totalEur)||0,paid=Number(o.paidAmountEur)||0,balance=Math.max(0,total-paid);
+ if(amountEur>balance+0.000001){A.msg="Le versement dépasse le solde restant.";render();return}
+ const nextPaid=Math.min(total,paid+amountEur),nextBalance=Math.max(0,total-nextPaid),paymentStatus=nextPaid>=total-0.000001?"PAID":"PARTIAL",history=[...(o.paymentHistory||[]),{amountEur,dateLabel:new Date().toLocaleString("fr-FR"),recordedBy:A.user.uid,amountFormatted:F(amountEur)}];
+ try{
+  const batch=writeBatch(db),now=serverTimestamp();
+  batch.update(doc(db,"store_orders",id),{paidAmountEur:nextPaid,balanceEur:nextBalance,paymentStatus,paymentHistory:history,updatedAt:now});
+  if(o.trackingId)batch.update(doc(db,"order_statuses",o.trackingId),{paidAmountEur:nextPaid,balanceEur:nextBalance,paymentStatus,paymentHistory:history.map(p=>({amountEur:p.amountEur,dateLabel:p.dateLabel,amountFormatted:p.amountFormatted})),updatedAt:now});
+  await batch.commit();A.msg="Versement enregistré.";await ordTab()
+ }catch(e){A.msg="Enregistrement du versement refusé : "+(e.code||"vérifiez les règles Firestore.");render()}
+}
 async function setStatus(id,status,issue){
- const o=A.orders.find(x=>x.id===id);const f={status,updatedAt:serverTimestamp()};if(issue){f.issuedBy=A.user.uid;f.issuedAt=serverTimestamp()}
- try{await updateDoc(doc(db,"store_orders",id),f);if(o?.trackingId)try{await updateDoc(doc(db,"order_statuses",o.trackingId),{status,updatedAt:serverTimestamp()})}catch{}}catch{A.msg="Mise à jour refusée.";render();return false}
+ const o=A.orders.find(x=>x.id===id);const now=serverTimestamp(),f={status,updatedAt:now};if(issue){f.issuedBy=A.user.uid;f.issuedAt=now}
+ try{const batch=writeBatch(db);batch.update(doc(db,"store_orders",id),f);if(o?.trackingId)batch.update(doc(db,"order_statuses",o.trackingId),{status,updatedAt:now});await batch.commit()}catch{A.msg="Mise à jour refusée.";render();return false}
  return true}
 const receiptText=o=>["🧾 *REÇU OFFICIEL — C-MARKET* ✅","Référence : *"+o.orderRef+"*","Date : "+o.dateLabel,"","👤 *Client & livraison :*","Nom : "+o.customerName,"WhatsApp : "+o.customerPhone,"Localisation : "+o.deliveryAddress,"","👕 *Articles :*",...(o.lineItems||[]).map(l=>"• "+l),"","*TOTAL : "+o.totalFormatted+"*","Règlement : "+(PAY[o.paymentMethod]?.[0]||""),"Signature : "+String(o.receiptSignature).slice(0,16),"","Merci de votre confiance ! — CÉLESTE MARKET"].join("\n");
 function waLink(phone,text){return"https://wa.me/"+phone.replace(/[^0-9]/g,"")+"?text="+encodeURIComponent(text)}
@@ -270,12 +320,13 @@ document.addEventListener("click",async e=>{
  else if(a==="askdel"){A.confirmDel=id;prodTab()}
  else if(a==="delp"){try{await deleteDoc(doc(db,"products",id));A.confirmDel=null;loadCatalog();prodTab()}catch{A.msg="Suppression refusée.";render()}}
  else if(a==="receipt"){const o=A.orders.find(x=>x.id===id);window.open(waLink(o.customerPhone,receiptText(o)),"_blank");if(await setStatus(id,"RECU_EMIS",true))ordTab()}
- else if(a==="print"){printReceipt(A.orders.find(x=>x.id===id))}
- else if(a==="delo"){try{await deleteDoc(doc(db,"store_orders",id));ordTab()}catch{A.msg="Suppression refusée.";render()}}
+ else if(a==="addpayment")await recordPayment(id);
+  else if(a==="print"){printReceipt(A.orders.find(x=>x.id===id))}
+ else if(a==="delo"){try{const o=A.orders.find(x=>x.id===id),batch=writeBatch(db);batch.delete(doc(db,"store_orders",id));if(o?.trackingId)batch.delete(doc(db,"order_statuses",o.trackingId));await batch.commit();ordTab()}catch{A.msg="Suppression refusée.";render()}}
  else if(a==="mkinv")mkInv();
  else if(a==="revoke"){try{await updateDoc(doc(db,"admin_invites",id),{revoked:true});invTab()}catch{A.msg="Révocation refusée.";render()}}
  else if(a==="copy"){try{await navigator.clipboard.writeText(A.link);el.textContent="Lien copié"}catch{el.textContent="Copie impossible : sélectionnez le lien"}}});
-document.addEventListener("change",async e=>{const el=e.target;if(el.dataset.a==="status"){if(await setStatus(el.dataset.id,el.value,el.value==="RECU_EMIS"))ordTab()}});
+document.addEventListener("change",async e=>{const el=e.target;if(el.dataset.a==="status"){if(await setStatus(el.dataset.id,el.value,el.value==="RECU_EMIS"))ordTab()}if(el.name==="paymentPlan"){const box=$("#installmentBox");if(box)box.style.display=el.value==="INSTALLMENTS"?"block":"none"}});
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.classList?.contains("card"))openProd(e.target.dataset.id)});
 $$("dialog").forEach(d=>d.addEventListener("click",e=>{if(e.target===d){d.close();done=null}}));
 
