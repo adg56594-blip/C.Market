@@ -1,21 +1,21 @@
-C-MARKET WEB — boutique + espace administrateur (relié à votre Firebase)
+CÉLESTE MARKET WEB — boutique + espace administrateur (relié à votre Firebase)
 
-INSTALLER C-MARKET COMME UNE APPLICATION (sans magasin d'applications)
+INSTALLER CÉLESTE MARKET COMME UNE APPLICATION (sans magasin d'applications)
 - Android (Chrome) : bouton "Installer l'application" en haut du site, ou menu ⋮ > Installer l'application.
 - iPhone (Safari) : bouton Partager > "Sur l'écran d'accueil".
 - PC / Mac (Chrome, Edge) : icône d'installation dans la barre d'adresse.
-L'icône C-market apparaît alors avec les autres applications.
+L'icône CÉLESTE MARKET apparaît alors avec les autres applications.
 
 CE QUE CONTIENT LE DOSSIER
 - index.html, app.js : le site (boutique, panier, commandes WhatsApp, espace admin)
 - firebase-config.js : à remplir (étape 1)
-- img/ : les 4 photos de départ
+- Photos produits : à ajouter depuis l’espace administrateur
 - manifest.webmanifest, sw.js, icons/ : installation comme application
 
 ÉTAPE 1 — (DÉJÀ FAIT) Configuration Web de Firebase
-1. Ouvrez console.firebase.google.com et choisissez le projet de votre application C-market.
+1. Ouvrez console.firebase.google.com et choisissez le projet de votre application CÉLESTE MARKET.
 2. Roue dentée > Paramètres du projet > section "Vos applications".
-3. Appuyez sur l'icône Web </> pour ajouter une application Web (nom : c-market-web).
+3. Appuyez sur l'icône Web </> pour ajouter une application Web (nom : celeste-market-web).
 4. Copiez les 4 valeurs : apiKey, authDomain, projectId, appId.
 5. Collez-les dans firebase-config.js à la place des mots REMPLACER.
 
@@ -26,25 +26,25 @@ CE QUE CONTIENT LE DOSSIER
 
 ÉTAPE 3 — Mettre le site en ligne (gratuit)
 Option GitHub Pages :
-1. Créez un nouveau dépôt public "c-market-web" sur GitHub.
+1. Créez un nouveau dépôt public "celeste-market-web" sur GitHub.
 2. Envoyez-y tout le contenu de ce dossier (index.html, app.js, firebase-config.js, img/).
 3. Settings > Pages > Source : "Deploy from a branch" > main > / (root).
-4. Votre site sera sur https://VOTRE-NOM.github.io/c-market-web/
+4. Votre site sera sur https://VOTRE-NOM.github.io/celeste-market-web/
 
 Les règles de sécurité Firestore de votre application s'appliquent aussi au site : rien à changer.
 Le compte Google administrateur principal est celui qui figure dans firestore.rules.
 
 ESPACE ADMIN (adresse privée, invisible pour les clients)
-- Adresse : https://VOTRE-SITE/c-market-web/#admin  (ajoutez #admin à la fin). Mettez-la en favori.
+- Adresse : https://VOTRE-SITE/celeste-market-web/#admin  (ajoutez #admin à la fin). Mettez-la en favori.
 - Connexion Google, puis code secret (coffre-fort, 6 caractères minimum).
   Le code est enregistré sur l'appareil utilisé (chaque appareil a son propre code).
   3 erreurs : blocage 30 secondes. 5 erreurs : blocage 5 minutes.
-- Produits : ajouter, modifier, photo, stock, tailles épuisées, masquer, supprimer.
+- Produits : ajouter, modifier, photos, stock et options des articles, masquer, supprimer.
 - Commandes : statut, reçu officiel sur WhatsApp, impression.
 - Invitations : lien à usage unique (7 jours) pour ajouter un autre administrateur.
 - Bouton "Devise" : prix en FCFA ou en euros dans l'admin.
 
 IMPORTANT
 - Le site doit être ouvert en https:// (pas en double-cliquant le fichier).
-- Tant que firebase-config.js n'est pas rempli, la boutique marche avec le catalogue de départ
+- Tant que firebase-config.js n'est pas rempli, la boutique marche avec le catalogue vide à compléter depuis l’espace administrateur
   et les commandes partent sur WhatsApp, mais l'espace admin reste fermé.
