@@ -179,35 +179,33 @@ async function prodTab(){
  try{const s=A.isSuper?await getDocs(collection(db,"products")):await getDocs(query(collection(db,"products"),where("active","==",true)));A.products=s.docs.map(d=>fromDoc(d.id,d.data())).filter(p=>Object.prototype.hasOwnProperty.call(CATS,p.category)).filter(p=>Object.prototype.hasOwnProperty.call(CATS,p.category))}catch(e){A.msg="Lecture des produits refusée.";A.products=[]}
  const L=A.products;$("#pl").outerHTML=L.length?L.map(p=>`<div class="panel"><img src="${esc(p.img)}" alt=""><div><h3>${esc(p.name)}</h3><span class="mut">${esc(CATS[p.category]||p.category)} · ${M(p.priceEur)} ${p.active?"":"· masqué"} ${p.inStock?"":"· épuisé"}</span></div><div class="acts"><button class="btn alt sm" data-a="editp" data-id="${esc(p.id)}">Modifier</button><button class="btn alt sm" data-a="stock" data-id="${esc(p.id)}">${p.inStock?"Marquer épuisé":"Remettre en stock"}</button><button class="btn alt sm" data-a="vis" data-id="${esc(p.id)}">${p.active?"Masquer":"Afficher"}</button>${A.confirmDel===p.id?`<button class="btn dng sm" data-a="delp" data-id="${esc(p.id)}">Confirmer la suppression</button>`:`<button class="btn dng sm" data-a="askdel" data-id="${esc(p.id)}">Supprimer</button>`}</div></div>`).join(""):`<p class="mut">Aucun article dans la boutique. Ajoutez votre premier article céleste.</p>`}
 function formP(p){
- const e=p||{name:"",subtitle:"",category:"VETEMENTS",priceEur:0,fabric:"",careNote:"",description:"",sizes:[],oos:[],cols:[],badge:"",originalPriceEur:null,imageUrl:""};
+ const e=p||{name:"",category:"VETEMENTS",priceEur:0,description:""};
  const pv=x=>x?(cur==="FCFA"?eurFcfa(x):x.toFixed(2)):"";
- $("#dfb").innerHTML=`<button class="x" data-a="close" aria-label="Fermer">✕</button><h2>${p?"Modifier":"Nouvel"} article</h2>
- <label class="fld">Photo<input id="f-file" type="file" accept="image/*"></label><label class="fld">Ou URL photo HTTPS (facultatif)<input id="f-url" value="${esc(e.imageUrl)}"></label>
- <label class="fld">Nom de l’article *<input id="f-name" maxlength="80" value="${esc(e.name)}"></label><label class="fld">Résumé de l’article *<input id="f-sub" maxlength="120" value="${esc(e.subtitle)}"></label>
+ $("#dfb").innerHTML=`<button class="x" data-a="close" aria-label="Fermer">✕</button><h2>${p?"Modifier":"Ajouter"} un article</h2>
+ <p class="mut">Seulement les informations essentielles sont demandées.</p>
+ <label class="fld">Photo (facultatif)<input id="f-file" type="file" accept="image/*"></label>
+ <label class="fld">Nom de l’article *<input id="f-name" maxlength="80" value="${esc(e.name)}" placeholder="Ex. Soutane blanche"></label>
  <label class="fld">Catégorie<select id="f-cat">${Object.entries(CATS).map(([k,v])=>`<option value="${k}" ${e.category===k?"selected":""}>${v}</option>`).join("")}</select></label>
- <label class="fld">Prix (${cur==="FCFA"?"FCFA":"€"}) *<input id="f-price" inputmode="decimal" value="${pv(e.priceEur)}"></label><label class="fld">Ancien prix (${cur==="FCFA"?"FCFA":"€"})<input id="f-old" inputmode="decimal" value="${pv(e.originalPriceEur)}"></label>
- <label class="fld">Badge (ex : Nouveau)<input id="f-badge" maxlength="30" value="${esc(e.badge)}"></label><label class="fld">Détails / composition<input id="f-fab" maxlength="240" value="${esc(e.fabric)}"></label>
- <label class="fld">Informations complémentaires<input id="f-care" maxlength="240" value="${esc(e.careNote)}"></label><label class="fld">Description détaillée *<textarea id="f-desc" rows="3" maxlength="1000">${esc(e.description)}</textarea></label>
- <label class="fld">Options / tailles (facultatif, séparées par des virgules)<input id="f-sizes" value="${esc(e.sizes.join(", "))}"></label><label class="fld">Tailles épuisées<input id="f-oos" value="${esc(e.oos.join(", "))}"></label>
- <label class="fld">Coloris (facultatif), un par ligne : Nom #RRGGBB<textarea id="f-cols" rows="3">${esc(e.cols.map(c=>c[0]+" "+c[1]).join("\n"))}</textarea></label>
- <p class="err" id="fe2"></p><button class="btn" style="width:100%" data-a="savep" data-id="${esc(p?.id||"")}">${p?"Enregistrer":"Publier dans la boutique"}</button>`;
+ <label class="fld">Prix (${cur==="FCFA"?"FCFA":"€"}) *<input id="f-price" inputmode="decimal" value="${pv(e.priceEur)}" placeholder="Ex. 5000"></label>
+ <label class="fld">Description (facultatif)<textarea id="f-desc" rows="2" maxlength="1000" placeholder="Quelques informations sur l’article…">${esc(e.description||"")}</textarea></label>
+ <p class="err" id="fe2"></p><button class="btn" style="width:100%" data-a="savep" data-id="${esc(p?.id||"")}">${p?"Enregistrer les modifications":"Ajouter le produit"}</button>`;
  $("#df").showModal()}
 async function compress(file){
  const bmp=await createImageBitmap(file);let w=720,q=.8;
  for(let i=0;i<6;i++){const sc=Math.min(1,w/bmp.width),c=document.createElement("canvas");c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);const o=c.toDataURL("image/jpeg",q).split(",")[1];if(o.length<240000)return o;w*=.8;q-=.08}return null}
 async function saveP(id){
  const v=s=>$(s).value.trim(),err=m=>{$("#fe2").textContent=m},pe=x=>{const n=parseFloat(x.replace(/\s/g,"").replace(",","."));return n>0?(cur==="FCFA"?n/R:n):null};
- const name=v("#f-name"),sub=v("#f-sub"),fab=v("#f-fab"),care=v("#f-care"),desc=v("#f-desc"),price=pe(v("#f-price")),old=v("#f-old")?pe(v("#f-old")):null;
- const sizes=v("#f-sizes").split(",").map(s=>s.trim()).filter(Boolean).slice(0,10),oos=v("#f-oos").split(",").map(s=>s.trim()).filter(s=>sizes.includes(s));
- const cols=v("#f-cols").split("\n").map(l=>l.trim().match(/^(.+?)\s+#?([0-9a-fA-F]{6})$/)).filter(Boolean).slice(0,8);
- if(name.length<2||sub.length<2||desc.length<5)return err("Renseignez le nom, le résumé et la description de l’article.");
- if(!price||price>50000)return err("Prix invalide.");
- const url=v("#f-url");if(url&&!/^https:\/\/.{1,490}$/.test(url))return err("L’URL de la photo doit commencer par https://");
- const d={name,subtitle:sub,category:v("#f-cat"),priceEur:price,fabric:fab,description:desc,careNote:care,sizes,colorNames:cols.map(c=>c[1]),colorHexes:cols.map(c=>0xFF000000+parseInt(c[2],16)),outOfStockSizes:oos,updatedAt:serverTimestamp()};
- if(old)d.originalPriceEur=old;if(v("#f-badge"))d.badge=v("#f-badge").slice(0,30);if(url)d.imageUrl=url;
- const f=$("#f-file").files[0];if(f){try{const o=await compress(f);if(!o)return err("Photo trop lourde : choisissez-en une plus petite.");d.imageData=o}catch{return err("Photo illisible.")}}
+ const name=v("#f-name"),price=pe(v("#f-price")),desc=v("#f-desc");
+ if(name.length<2)return err("Indiquez le nom de l’article.");
+ if(!price||price>50000)return err("Indiquez un prix valide.");
+ const existing=id?A.products.find(p=>p.id===id):null;
+ const d={name,subtitle:existing?.subtitle||name,category:v("#f-cat"),priceEur:price,fabric:existing?.fabric||"",description:desc,careNote:existing?.careNote||"",sizes:existing?.sizes||[],colorNames:(existing?.cols||[]).map(x=>x[0]),colorHexes:(existing?.cols||[]).map(x=>0xFF000000+parseInt(x[1].replace("#",""),16)),outOfStockSizes:existing?.oos||[],updatedAt:serverTimestamp()};
+ if(existing?.originalPriceEur)d.originalPriceEur=existing.originalPriceEur;
+ if(existing?.badge)d.badge=existing.badge;
+ if(existing?.imageUrl)d.imageUrl=existing.imageUrl;
+ const f=$("#f-file").files[0];if(f){try{const o=await compress(f);if(!o)return err("Photo trop lourde : choisissez-en une plus petite.");d.imageData=o;delete d.imageUrl}catch{return err("Photo illisible.")}}
  try{
-  if(id){const cur0=A.products.find(p=>p.id===id);d.presetImageKey=cur0?.preset||"veste_lin";await updateDoc(doc(db,"products",id),d)}
+  if(id){d.presetImageKey=existing?.preset||"veste_lin";await updateDoc(doc(db,"products",id),d)}
   else{d.presetImageKey="veste_lin";d.inStock=true;d.active=true;d.createdBy=A.user.uid;d.createdAt=serverTimestamp();await setDoc(doc(db,"products",rid(8)+"-"+name.toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,40).replace(/^-+|-+$/g,"")),d)}
   $("#df").close();A.msg="";loadCatalog();prodTab()}catch(e){err("Enregistrement refusé : "+(e.code||e.message))}}
 async function patchP(id,f){try{await updateDoc(doc(db,"products",id),{...f,updatedAt:serverTimestamp()});loadCatalog();prodTab()}catch(e){A.msg="Action refusée.";render()}}
