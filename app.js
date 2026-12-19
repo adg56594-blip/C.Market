@@ -7,7 +7,7 @@ import {firebaseConfig,databaseId,WHATSAPP} from "./firebase-config.js";
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
-const R=655.957,FREE=150,FEE=9,CATS={VESTES:"Vestes",ROBES:"Robes",HAUTS:"Hauts",PANTALONS:"Pantalons"};
+const R=655.957,FREE=150,FEE=9,CATS={VETEMENTS:"Vêtements célestes",PARFUMS:"Parfums",ACCESSOIRES:"Accessoires",BOUGIES:"Bougies",PAGNES:"Pagnes & tissus",LIVRES:"Livres & objets de dévotion"};
 const eurFcfa=e=>e>0?Math.round(e*R/100)*100:0;
 const F=e=>eurFcfa(e).toLocaleString("fr-FR")+" FCFA";
 let cur=LS.get("cm_cur","FCFA");
@@ -27,13 +27,8 @@ let auth=null,db=null;
 if(configured){const app=initializeApp(firebaseConfig);auth=getAuth(app);db=initializeFirestore(app,{experimentalAutoDetectLongPolling:true},databaseId)}
 
 /* ---------- catalogue ---------- */
-const FALLBACK=[
-["veste","Veste Croisée Riviera","Lin lavé double boutonnage","VESTES",165,195,"Pièce phare","100 % lin européen certifié (240 g/m²), doublure respirante","Taillée dans un lin souple et texturé, cette veste croisée offre une épaule structurée sans rigidité.","Nettoyage à sec doux ou lavage délicat à froid.",["XS","S","M","L","XL"],[["Sable doré","#D2BE9E"],["Bleu marine","#0D47A1"],["Écru naturel","#EDE6DA"]],"veste_lin"],
-["robe","Robe Portefeuille Sienne","Lin froissé et ceinture nouée","ROBES",129,0,"Nouveau","100 % lin biologique prélavé","Une coupe midi fluide qui épouse la silhouette grâce à son lien contrastant à nouer à la taille.","Lavage machine 30 °C, séchage à l’air libre.",["XS","S","M","L"],[["Terracotta","#B85233"],["Vert émeraude","#16A34A"],["Noir encre","#231F1D"]],"robe_terracotta"],
-["chemise","Chemise Popeline Céleste","Coton et soie, boutons de nacre","HAUTS",89,0,"Essentiel","72 % coton peigné bio, 28 % soie de mûrier","Un tombé fluide au toucher soyeux et lumineux, coupe légèrement ample.","Lavage à la main ou programme laine/soie 20 °C.",["XS","S","M","L","XL"],[["Blanc pur","#FFFFFF"],["Bleu ciel","#60A5FA"],["Sable clair","#D9C7B0"]],"chemise_ivoire"],
-["pantalon","Pantalon Tailleur Palazzo","Jambe large à doubles pinces","PANTALONS",118,135,"Édition limitée","55 % laine vierge, 45 % lin tissé serré","Taille haute flatteuse, doubles pinces marquées et tombé fluide.","Repassage vapeur doux, nettoyage à sec recommandé.",["34","36","38","40","42"],[["Espresso","#3E312A"],["Bleu nuit","#0A2540"],["Greige","#A3988C"]],"pantalon_espresso"]
-].map(a=>({id:a[0],name:a[1],subtitle:a[2],category:a[3],priceEur:a[4],originalPriceEur:a[5]||null,badge:a[6],fabric:a[7],description:a[8],careNote:a[9],sizes:a[10],cols:a[11],preset:a[12],inStock:true,oos:[],active:true,img:`img/${a[12]}.jpg`}));
-const imgOf=d=>d.imageData?"data:image/jpeg;base64,"+d.imageData:(d.imageUrl&&d.imageUrl.startsWith("https://")?d.imageUrl:`img/${/^[a-z_]+$/.test(d.presetImageKey||"")?d.presetImageKey:"veste_lin"}.jpg`);
+const FALLBACK=[];
+const imgOf=d=>d.imageData?"data:image/jpeg;base64,"+d.imageData:(d.imageUrl&&d.imageUrl.startsWith("https://")?d.imageUrl:`${/^[a-z_]+$/.test(d.presetImageKey||"")?d.presetImageKey:""}.jpg`);
 const fromDoc=(id,d)=>({id,name:d.name,subtitle:d.subtitle,category:d.category,priceEur:d.priceEur,originalPriceEur:d.originalPriceEur||null,badge:d.badge||"",fabric:d.fabric,description:d.description,careNote:d.careNote,sizes:d.sizes||[],cols:(d.colorNames||[]).map((n,i)=>[n,colHex(d.colorHexes[i])]),preset:d.presetImageKey,inStock:d.inStock!==false,oos:d.outOfStockSizes||[],active:d.active!==false,imageUrl:d.imageUrl||"",img:imgOf(d)});
 let P=FALLBACK,live=false;
 async function loadCatalog(){
@@ -63,37 +58,37 @@ function render(){
  else if(view==="orders")ordersView();
  else adminView()}
 let deferred=null;
-const head=()=>`<header class="top"><div class="brand"><b>C-market</b><span>Mode &amp; Prêt-à-Porter</span></div>${deferred?'<button class="btn alt sm" data-a="install">Installer l’application</button>':""}</header>`;
+const head=()=>`<header class="top"><div class="brand"><b>CÉLESTE MARKET</b><span>La boutique du Christianisme Céleste</span></div>${deferred?'<button class="btn alt sm" data-a="install">Installer l’application</button>':""}</header>`;
 function shopHTML(){
  const fav=view==="fav";
- return head()+`<div class="wrap">${fav?"<h2>Mes favoris</h2>":`<section class="hero"><div><h1>Style moderne et commande directe</h1><p>Consultez la collection sans inscription, puis commandez en un clic sur WhatsApp au +229 98 18 47 59.</p><a class="btn" href="#cat">Découvrir la collection</a></div><img src="${esc(P[0]?.img||"")}" alt=""></section>`}
- <input class="srch" id="s" type="search" placeholder="Rechercher un vêtement, une matière…" aria-label="Rechercher" value="${esc(q)}">
+ return head()+`<div class="wrap">${fav?"<h2>Mes favoris</h2>":`<section class="hero"><div><h1>La foi, la tradition et l’élégance réunies.</h1><p>Retrouvez les articles du Christianisme Céleste : vêtements liturgiques, parfums, accessoires, bougies, pagnes et bien plus encore. Commandez simplement, sans créer de compte.</p><a class="btn" href="#cat">Découvrir les catégories</a></div><div class="hero-art" aria-label="Univers Céleste Market"><span class="hero-symbol">✝</span></div></section>`}
+ <input class="srch" id="s" type="search" placeholder="Rechercher un article céleste…" aria-label="Rechercher" value="${esc(q)}">
  ${fav?"":`<div class="chips" id="cat">${["Tout",...Object.values(CATS)].map(c=>`<button data-a="cat" data-v="${c}" aria-pressed="${c===cat}">${c}</button>`).join("")}</div>`}
  <div class="grid" id="grid"></div></div>`}
 function grid(){
  const t=q.toLowerCase(),fav=view==="fav";
  const L=P.filter(p=>(fav?favs.includes(p.id):cat==="Tout"||CATS[p.category]===cat)&&(!t||(p.name+p.subtitle+p.fabric).toLowerCase().includes(t)));
- $("#grid").innerHTML=L.length?L.map(p=>{const out=!p.inStock||!p.sizes.some(s=>!p.oos.includes(s));return `<article class="card" tabindex="0" data-a="open" data-id="${esc(p.id)}"><div class="ph"><img src="${esc(p.img)}" alt="${esc(p.name)}" loading="lazy">${p.badge?`<span class="bd">${esc(p.badge)}</span>`:""}<button class="hb ${favs.includes(p.id)?"on":""}" data-a="fav" data-id="${esc(p.id)}" aria-label="Ajouter aux favoris">♥</button>${out?'<span class="sold">Épuisé</span>':""}</div><h3>${esc(p.name)}</h3><p class="sub">${esc(p.subtitle)}</p><p class="pr">${F(p.priceEur)}${p.originalPriceEur?`<s>${F(p.originalPriceEur)}</s>`:""}</p></article>`}).join(""):`<p class="empty">${fav?"Aucun coup de cœur. Touchez le cœur sur un article pour le retrouver ici.":"Aucun article ne correspond à votre recherche."}</p>`;
+ $("#grid").innerHTML=L.length?L.map(p=>{const out=!p.inStock||(p.sizes.length>0&&!p.sizes.some(s=>!p.oos.includes(s)));return `<article class="card" tabindex="0" data-a="open" data-id="${esc(p.id)}"><div class="ph"><img src="${esc(p.img)}" alt="${esc(p.name)}" loading="lazy">${p.badge?`<span class="bd">${esc(p.badge)}</span>`:""}<button class="hb ${favs.includes(p.id)?"on":""}" data-a="fav" data-id="${esc(p.id)}" aria-label="Ajouter aux favoris">♥</button>${out?'<span class="sold">Épuisé</span>':""}</div><h3>${esc(p.name)}</h3><p class="sub">${esc(p.subtitle)}</p><p class="pr">${F(p.priceEur)}${p.originalPriceEur?`<s>${F(p.originalPriceEur)}</s>`:""}</p></article>`}).join(""):`<p class="empty">${fav?"Aucun coup de cœur. Touchez le cœur sur un article pour le retrouver ici.":"Aucun article ne correspond à votre recherche."}</p>`;
  const s=$("#s");if(s&&!s._b){s._b=1;s.addEventListener("input",e=>{q=e.target.value;grid()})}}
 
 /* ---------- fiche produit ---------- */
 function openProd(id){const p=prod(id);if(!p)return;sel={id,sz:null,col:p.cols[0]?.[0]||""};drawProd();$("#dp").showModal()}
 function drawProd(){
- const p=prod(sel.id),out=!p.inStock||!p.sizes.some(s=>!p.oos.includes(s));
+ const p=prod(sel.id),out=!p.inStock||(p.sizes.length>0&&!p.sizes.some(s=>!p.oos.includes(s)));
  $("#dpb").innerHTML=`<button class="x" data-a="close" aria-label="Fermer">✕</button><img class="big" src="${esc(p.img)}" alt="${esc(p.name)}"><h2>${esc(p.name)}</h2><p class="sub">${esc(p.subtitle)}</p><p class="pr" style="font-size:20px">${F(p.priceEur)}${p.originalPriceEur?`<s>${F(p.originalPriceEur)}</s>`:""}</p><p>${esc(p.description)}</p>
- <p class="lbl">Taille</p><div class="opts">${p.sizes.map(s=>`<button data-a="sz" data-v="${esc(s)}" aria-pressed="${sel.sz===s}" ${p.oos.includes(s)?"disabled":""}>${esc(s)}</button>`).join("")}</div>
- <p class="lbl">Couleur : ${esc(sel.col)}</p><div class="opts">${p.cols.map(c=>`<button data-a="col" data-v="${esc(c[0])}" aria-pressed="${sel.col===c[0]}"><span class="dot" style="background:${esc(c[1])}"></span>${esc(c[0])}</button>`).join("")}</div>
- <p class="lbl">Matière et confection</p><p class="mut">${esc(p.fabric)}</p><p class="mut">${esc(p.careNote)}</p><p class="err" id="pe"></p>
- <div class="stack">${out?'<button class="btn" disabled>Épuisé</button>':'<button class="btn" data-a="add">Commander / Ajouter</button>'}<a class="btn alt" target="_blank" rel="noopener" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Bonjour C-market, je suis intéressé(e) par : "+p.name)}">Discuter sur WhatsApp</a></div>`}
+ ${p.sizes.length?`<p class="lbl">Taille / modèle</p><div class="opts">${p.sizes.map(s=>`<button data-a="sz" data-v="${esc(s)}" aria-pressed="${sel.sz===s}" ${p.oos.includes(s)?"disabled":""}>${esc(s)}</button>`).join("")}</div>`:""}
+ ${p.cols.length?`<p class="lbl">Coloris : ${esc(sel.col)}</p><div class="opts">${p.cols.map(c=>`<button data-a="col" data-v="${esc(c[0])}" aria-pressed="${sel.col===c[0]}"><span class="dot" style="background:${esc(c[1])}"></span>${esc(c[0])}</button>`).join("")}</div>`:""}
+ <p class="lbl">Détails de l’article</p><p class="mut">${esc(p.fabric)}</p><p class="mut">${esc(p.careNote)}</p><p class="err" id="pe"></p>
+ <div class="stack">${out?'<button class="btn" disabled>Épuisé</button>':'<button class="btn" data-a="add">Commander / Ajouter</button>'}<a class="btn alt" target="_blank" rel="noopener" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Bonjour CÉLESTE MARKET, je suis intéressé(e) par : "+p.name)}">Discuter sur WhatsApp</a></div>`}
 
 /* ---------- panier & commande ---------- */
 function sums(t){return `<div class="row"><span>Sous-total</span><span>${F(t.sub)}</span></div>${t.pc?`<div class="row"><span>Remise ${esc(promo)} (−${t.pc} %)</span><span>−${F(t.ds)}</span></div>`:""}<div class="row"><span>Livraison</span><span>${t.dl?F(t.dl):"Offerte"}</span></div><div class="row tot"><span>Total à régler</span><span>${F(t.tot)}</span></div>`}
 function cartHTML(){
  cart=cart.filter(l=>prod(l.id));
- if(!cart.length)return head()+`<div class="wrap"><h2>Votre panier est vide</h2><p class="mut">Parcourez les articles C-market et commandez directement, sans créer de compte.</p><button class="btn" data-a="go" data-v="shop">Explorer la boutique</button></div>`;
+ if(!cart.length)return head()+`<div class="wrap"><h2>Votre panier est vide</h2><p class="mut">Parcourez les articles CÉLESTE MARKET et commandez directement, sans créer de compte.</p><button class="btn" data-a="go" data-v="shop">Explorer la boutique</button></div>`;
  const t=totals();
- return head()+`<div class="wrap"><h2>Votre panier</h2>${cart.map((l,i)=>{const p=prod(l.id);return `<div class="ln"><img src="${esc(p.img)}" alt=""><div><b>${esc(p.name)}</b><div class="mut" style="margin:0">Taille ${esc(l.sz)} · ${esc(l.col)}</div><div>${F(p.priceEur*l.q)}</div><div class="q"><button data-a="qm" data-i="${i}" aria-label="Diminuer">−</button><b>${l.q}</b><button data-a="qp" data-i="${i}" aria-label="Augmenter">+</button><button class="rm" data-a="rm" data-i="${i}">Retirer</button></div></div></div>`}).join("")}
- <div class="promo"><input id="pc" placeholder="Code promo (ex : CMARKET10)" aria-label="Code promo" value="${esc(promo||"")}"><button class="btn alt" data-a="promo">Appliquer</button></div><p class="err" id="pm"></p>${sums(t)}
+ return head()+`<div class="wrap"><h2>Votre panier</h2>${cart.map((l,i)=>{const p=prod(l.id);return `<div class="ln"><img src="${esc(p.img)}" alt=""><div><b>${esc(p.name)}</b><div class="mut" style="margin:0">${l.sz?"Option : "+esc(l.sz):""}${l.col?" · "+esc(l.col):""}</div><div>${F(p.priceEur*l.q)}</div><div class="q"><button data-a="qm" data-i="${i}" aria-label="Diminuer">−</button><b>${l.q}</b><button data-a="qp" data-i="${i}" aria-label="Augmenter">+</button><button class="rm" data-a="rm" data-i="${i}">Retirer</button></div></div></div>`}).join("")}
+ <div class="promo"><input id="pc" placeholder="Code promo" aria-label="Code promo" value="${esc(promo||"")}"><button class="btn alt" data-a="promo">Appliquer</button></div><p class="err" id="pm"></p>${sums(t)}
  <div class="stack"><button class="btn" data-a="checkout">Commander</button><button class="btn alt" data-a="clear">Vider le panier</button></div></div>`}
 function checkout(){
  const t=totals();
@@ -107,7 +102,7 @@ async function send(){
  const v=id=>$(id).value.trim(),nom=v("#fn"),pre=v("#fp"),tel=v("#fw"),adr=v("#fa"),note=v("#fo");
  if(!nom||!pre||tel.length<6||adr.length<4){$("#fe").textContent="Renseignez le nom, le prénom, un numéro WhatsApp valide et l’adresse de livraison.";return}
  const t=totals(),ref="CM-"+(1000+Math.floor(Math.random()*9000)),pay=$("input[name=pay]:checked").value,client=(pre+" "+nom).slice(0,80);
- const lines=cart.map(l=>{const p=prod(l.id);return `${l.q}x ${p.name} (Taille ${l.sz} · ${l.col}) — ${F(p.priceEur*l.q)}`});
+ const lines=cart.map(l=>{const p=prod(l.id);return `${l.q}x ${p.name}${l.sz?" (Option "+l.sz+")":""}${l.col?" ("+l.col+")":""} — ${F(p.priceEur*l.q)}`});
  const msg=["🛍️ *NOUVELLE COMMANDE — C-MARKET* ✨","Réf : *"+ref+"*","","👕 *Articles commandés :*",...lines.map(l=>"• "+l),"","💶 *Récapitulatif :*","Sous-total : "+F(t.sub),...(t.pc?[`Code promo (${promo} -${t.pc}%) : -${F(t.ds)}`]:[]),"Livraison : "+(t.dl?F(t.dl):"Offerte"),"*TOTAL À RÉGLER : "+F(t.tot)+"*","","💳 *Paiement souhaité :* "+PAY[pay][0],"","📦 *Livraison & coordonnées :*","Client : "+client,"WhatsApp : "+tel,"Localisation : "+adr,...(note?["Note : "+note]:[]),"","Merci de confirmer ma commande 🙏"].join("\n");
  const rec={ref,tracking:rid(32),id:rid(20),date:new Date().toLocaleString("fr-FR"),total:F(t.tot),items:lines.join(" ; ").slice(0,1000)};
  const saving=saveOrder(rec,lines,t,client,tel,adr,note,pay,msg,promo);
@@ -180,21 +175,21 @@ function adminView(){
  root.innerHTML=who+`<button class="btn alt sm" data-a="lock">Verrouiller</button><button class="btn alt sm" data-a="logout">Déconnexion</button></div><div class="wrap"><div class="chips">${tb.map(t=>`<button data-a="atab" data-v="${t[0]}" aria-pressed="${A.tab===t[0]}">${t[1]}</button>`).join("")}<button data-a="cur" aria-label="Changer de devise">Devise : ${cur==="FCFA"?"FCFA":"EUR"}</button></div>${msg}<div id="ab"></div></div>`;
  if(A.tab==="prod")prodTab();else if(A.tab==="orders")ordTab();else invTab()}
 async function prodTab(){
- const b=$("#ab");b.innerHTML=`<button class="btn" data-a="newp">+ Ajouter un vêtement</button><p class="mut" id="pl">Chargement…</p>`;
+ const b=$("#ab");b.innerHTML=`<button class="btn" data-a="newp">+ Ajouter un article</button><p class="mut" id="pl">Chargement…</p>`;
  try{const s=A.isSuper?await getDocs(collection(db,"products")):await getDocs(query(collection(db,"products"),where("active","==",true)));A.products=s.docs.map(d=>fromDoc(d.id,d.data()))}catch(e){A.msg="Lecture des produits refusée.";A.products=[]}
- const L=A.products;$("#pl").outerHTML=L.length?L.map(p=>`<div class="panel"><img src="${esc(p.img)}" alt=""><div><h3>${esc(p.name)}</h3><span class="mut">${esc(CATS[p.category]||p.category)} · ${M(p.priceEur)} ${p.active?"":"· masqué"} ${p.inStock?"":"· épuisé"}</span></div><div class="acts"><button class="btn alt sm" data-a="editp" data-id="${esc(p.id)}">Modifier</button><button class="btn alt sm" data-a="stock" data-id="${esc(p.id)}">${p.inStock?"Marquer épuisé":"Remettre en stock"}</button><button class="btn alt sm" data-a="vis" data-id="${esc(p.id)}">${p.active?"Masquer":"Afficher"}</button>${A.confirmDel===p.id?`<button class="btn dng sm" data-a="delp" data-id="${esc(p.id)}">Confirmer la suppression</button>`:`<button class="btn dng sm" data-a="askdel" data-id="${esc(p.id)}">Supprimer</button>`}</div></div>`).join(""):`<p class="mut">Aucun produit dans la base. Ajoutez votre premier vêtement.</p>`}
+ const L=A.products;$("#pl").outerHTML=L.length?L.map(p=>`<div class="panel"><img src="${esc(p.img)}" alt=""><div><h3>${esc(p.name)}</h3><span class="mut">${esc(CATS[p.category]||p.category)} · ${M(p.priceEur)} ${p.active?"":"· masqué"} ${p.inStock?"":"· épuisé"}</span></div><div class="acts"><button class="btn alt sm" data-a="editp" data-id="${esc(p.id)}">Modifier</button><button class="btn alt sm" data-a="stock" data-id="${esc(p.id)}">${p.inStock?"Marquer épuisé":"Remettre en stock"}</button><button class="btn alt sm" data-a="vis" data-id="${esc(p.id)}">${p.active?"Masquer":"Afficher"}</button>${A.confirmDel===p.id?`<button class="btn dng sm" data-a="delp" data-id="${esc(p.id)}">Confirmer la suppression</button>`:`<button class="btn dng sm" data-a="askdel" data-id="${esc(p.id)}">Supprimer</button>`}</div></div>`).join(""):`<p class="mut">Aucun article dans la boutique. Ajoutez votre premier article céleste.</p>`}
 function formP(p){
- const e=p||{name:"",subtitle:"",category:"VESTES",priceEur:0,fabric:"",careNote:"",description:"",sizes:[],oos:[],cols:[],badge:"",originalPriceEur:null,imageUrl:""};
+ const e=p||{name:"",subtitle:"",category:"VETEMENTS",priceEur:0,fabric:"",careNote:"",description:"",sizes:[],oos:[],cols:[],badge:"",originalPriceEur:null,imageUrl:""};
  const pv=x=>x?(cur==="FCFA"?eurFcfa(x):x.toFixed(2)):"";
- $("#dfb").innerHTML=`<button class="x" data-a="close" aria-label="Fermer">✕</button><h2>${p?"Modifier":"Nouveau"} vêtement</h2>
+ $("#dfb").innerHTML=`<button class="x" data-a="close" aria-label="Fermer">✕</button><h2>${p?"Modifier":"Nouvel"} article</h2>
  <label class="fld">Photo<input id="f-file" type="file" accept="image/*"></label><label class="fld">Ou URL photo HTTPS (facultatif)<input id="f-url" value="${esc(e.imageUrl)}"></label>
- <label class="fld">Nom du vêtement *<input id="f-name" maxlength="80" value="${esc(e.name)}"></label><label class="fld">Sous-titre / coupe *<input id="f-sub" maxlength="120" value="${esc(e.subtitle)}"></label>
+ <label class="fld">Nom de l’article *<input id="f-name" maxlength="80" value="${esc(e.name)}"></label><label class="fld">Résumé de l’article *<input id="f-sub" maxlength="120" value="${esc(e.subtitle)}"></label>
  <label class="fld">Catégorie<select id="f-cat">${Object.entries(CATS).map(([k,v])=>`<option value="${k}" ${e.category===k?"selected":""}>${v}</option>`).join("")}</select></label>
  <label class="fld">Prix (${cur==="FCFA"?"FCFA":"€"}) *<input id="f-price" inputmode="decimal" value="${pv(e.priceEur)}"></label><label class="fld">Ancien prix (${cur==="FCFA"?"FCFA":"€"})<input id="f-old" inputmode="decimal" value="${pv(e.originalPriceEur)}"></label>
- <label class="fld">Badge (ex : Nouveau)<input id="f-badge" maxlength="30" value="${esc(e.badge)}"></label><label class="fld">Matière et composition *<input id="f-fab" maxlength="240" value="${esc(e.fabric)}"></label>
- <label class="fld">Conseil d’entretien *<input id="f-care" maxlength="240" value="${esc(e.careNote)}"></label><label class="fld">Description détaillée *<textarea id="f-desc" rows="3" maxlength="1000">${esc(e.description)}</textarea></label>
- <label class="fld">Tailles disponibles (séparées par des virgules) *<input id="f-sizes" value="${esc(e.sizes.join(", "))}"></label><label class="fld">Tailles épuisées<input id="f-oos" value="${esc(e.oos.join(", "))}"></label>
- <label class="fld">Coloris, un par ligne : Nom #RRGGBB *<textarea id="f-cols" rows="3">${esc(e.cols.map(c=>c[0]+" "+c[1]).join("\n"))}</textarea></label>
+ <label class="fld">Badge (ex : Nouveau)<input id="f-badge" maxlength="30" value="${esc(e.badge)}"></label><label class="fld">Détails / composition<input id="f-fab" maxlength="240" value="${esc(e.fabric)}"></label>
+ <label class="fld">Informations complémentaires<input id="f-care" maxlength="240" value="${esc(e.careNote)}"></label><label class="fld">Description détaillée *<textarea id="f-desc" rows="3" maxlength="1000">${esc(e.description)}</textarea></label>
+ <label class="fld">Options / tailles (facultatif, séparées par des virgules)<input id="f-sizes" value="${esc(e.sizes.join(", "))}"></label><label class="fld">Tailles épuisées<input id="f-oos" value="${esc(e.oos.join(", "))}"></label>
+ <label class="fld">Coloris (facultatif), un par ligne : Nom #RRGGBB<textarea id="f-cols" rows="3">${esc(e.cols.map(c=>c[0]+" "+c[1]).join("\n"))}</textarea></label>
  <p class="err" id="fe2"></p><button class="btn" style="width:100%" data-a="savep" data-id="${esc(p?.id||"")}">${p?"Enregistrer":"Publier dans la boutique"}</button>`;
  $("#df").showModal()}
 async function compress(file){
@@ -205,8 +200,8 @@ async function saveP(id){
  const name=v("#f-name"),sub=v("#f-sub"),fab=v("#f-fab"),care=v("#f-care"),desc=v("#f-desc"),price=pe(v("#f-price")),old=v("#f-old")?pe(v("#f-old")):null;
  const sizes=v("#f-sizes").split(",").map(s=>s.trim()).filter(Boolean).slice(0,10),oos=v("#f-oos").split(",").map(s=>s.trim()).filter(s=>sizes.includes(s));
  const cols=v("#f-cols").split("\n").map(l=>l.trim().match(/^(.+?)\s+#?([0-9a-fA-F]{6})$/)).filter(Boolean).slice(0,8);
- if(name.length<2||sub.length<2||fab.length<2||care.length<2||desc.length<5)return err("Remplissez tous les champs obligatoires (*).");
- if(!price||price>50000)return err("Prix invalide.");if(!sizes.length)return err("Indiquez au moins une taille.");if(!cols.length)return err("Indiquez au moins un coloris, ex : Noir #000000");
+ if(name.length<2||sub.length<2||desc.length<5)return err("Renseignez le nom, le résumé et la description de l’article.");
+ if(!price||price>50000)return err("Prix invalide.");
  const url=v("#f-url");if(url&&!/^https:\/\/.{1,490}$/.test(url))return err("L’URL de la photo doit commencer par https://");
  const d={name,subtitle:sub,category:v("#f-cat"),priceEur:price,fabric:fab,description:desc,careNote:care,sizes,colorNames:cols.map(c=>c[1]),colorHexes:cols.map(c=>0xFF000000+parseInt(c[2],16)),outOfStockSizes:oos,updatedAt:serverTimestamp()};
  if(old)d.originalPriceEur=old;if(v("#f-badge"))d.badge=v("#f-badge").slice(0,30);if(url)d.imageUrl=url;
@@ -254,7 +249,7 @@ document.addEventListener("click",async e=>{
  else if(a==="cat"){cat=v;render()}
  else if(a==="close"){["dp","dc","df"].forEach(d=>$("#"+d).open&&$("#"+d).close());done=null}
  else if(a==="sz"){sel.sz=v;drawProd()}else if(a==="col"){sel.col=v;drawProd()}
- else if(a==="add"){if(!sel.sz){$("#pe").textContent="Choisissez une taille.";return}const l=cart.find(x=>x.id===sel.id&&x.sz===sel.sz&&x.col===sel.col);l?l.q++:cart.push({id:sel.id,sz:sel.sz,col:sel.col,q:1});save();$("#dp").close();view="cart";render()}
+ else if(a==="add"){if(prod(sel.id).sizes.length&&!sel.sz){$("#pe").textContent="Choisissez une taille ou un modèle.";return}const l=cart.find(x=>x.id===sel.id&&x.sz===sel.sz&&x.col===sel.col);l?l.q++:cart.push({id:sel.id,sz:sel.sz,col:sel.col,q:1});save();$("#dp").close();view="cart";render()}
  else if(a==="qp"){cart[i].q++;save();render()}else if(a==="qm"){cart[i].q>1?cart[i].q--:cart.splice(i,1);save();render()}
  else if(a==="rm"){cart.splice(i,1);save();render()}else if(a==="clear"){cart=[];promo=null;save();render()}
  else if(a==="promo"){const c=$("#pc").value.trim().toUpperCase();if(PROMOS[c]||!c){promo=c||null;render()}else $("#pm").textContent="Ce code promo n’existe pas."}
