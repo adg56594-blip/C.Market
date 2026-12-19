@@ -121,28 +121,29 @@ async function saveOrder(rec,lines,t,client,tel,adr,note,pay,msg,promoCode,payme
  if(!db)return;
  try{
   const now=serverTimestamp(),sig=await sha(JSON.stringify([rec.ref,rec.total,rec.items,Date.now()]));
-  await setDoc(doc(db,"order_statuses",rec.tracking),{orderRef:rec.ref,status:"EN_ATTENTE_ADMIN",createdAt:now,updatedAt:now});
-  const d={orderRef:rec.ref,dateLabel:rec.date.slice(0,40),itemsSummary:rec.items,lineItems:lines.slice(0,50),itemCount:Math.min(200,cartCountOf(lines)),subtotalEur:Math.max(.01,t.sub),discountPercent:t.pc,discountAmountEur:t.ds,deliveryFeeEur:t.dl,totalEur:Math.max(.01,t.tot),totalFormatted:rec.total,customerName:client,customerPhone:tel.slice(0,30),deliveryAddress:adr.slice(0,240),paymentMethod:pay,paymentPlan,requestedInitialPaymentEur,paidAmountEur:0,balanceEur:Math.max(.01,t.tot),paymentStatus:"UNPAID",paymentHistory:[],status:"EN_ATTENTE_ADMIN",whatsappMessage:msg.slice(0,3000),merchantNumber:"+"+WHATSAPP,receiptSignature:sig,trackingId:rec.tracking,createdAt:now,updatedAt:now};
+  const total=Math.max(.01,t.tot),statusRef=doc(db,"order_statuses",rec.tracking);
+  const statusData={orderRef:rec.ref,status:"EN_ATTENTE_ADMIN",paymentPlan,totalEur:total,paidAmountEur:0,balanceEur:total,paymentStatus:"UNPAID",paymentHistory:[],createdAt:now,updatedAt:now};
+  const d={orderRef:rec.ref,dateLabel:rec.date.slice(0,40),itemsSummary:rec.items,lineItems:lines.slice(0,50),itemCount:Math.min(200,cartCountOf(lines)),subtotalEur:Math.max(.01,t.sub),discountPercent:t.pc,discountAmountEur:t.ds,deliveryFeeEur:t.dl,totalEur:total,totalFormatted:rec.total,customerName:client,customerPhone:tel.slice(0,30),deliveryAddress:adr.slice(0,240),paymentMethod:pay,paymentPlan,requestedInitialPaymentEur,paidAmountEur:0,balanceEur:total,paymentStatus:"UNPAID",paymentHistory:[],status:"EN_ATTENTE_ADMIN",whatsappMessage:msg.slice(0,3000),merchantNumber:"+"+WHATSAPP,receiptSignature:sig,trackingId:rec.tracking,createdAt:now,updatedAt:now};
   if(note)d.orderNote=note.slice(0,240);if(promoCode)d.appliedPromoCode=promoCode;
-  await setDoc(doc(db,"store_orders",rec.id),d)}catch(e){console.warn("Commande non enregistrée",e)}}
+  const batch=writeBatch(db);batch.set(statusRef,statusData);batch.set(doc(db,"store_orders",rec.id),d);await batch.commit()}catch(e){console.warn("Commande non enregistrée",e)}}
 const cartCountOf=l=>l.reduce((a,s)=>a+(parseInt(s)||1),0);
 
 /* ---------- mes commandes ---------- */
 async function ordersView(){
  const o=LS.get("cm_orders",[]);
- $("#app").innerHTML=head()+`<div class="wrap"><h2>Mes commandes et paiements</h2>${o.length?o.map(x=>`<div class="ord"><h3>${esc(x.ref)}</h3><p class="mut">${esc(x.date)}</p><p>${esc(x.items)}</p><b>${esc(x.total)}</b> <span class="pill" id="st-${esc(x.tracking)}">Chargement…</span><div id="payment-${esc(x.id||x.orderId||"")}" class="mut">Chargement du suivi de paiement…</div><div class="stack"><a class="btn alt sm" target="_blank" rel="noopener" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Bonjour CÉLESTE MARKET, concernant ma commande "+x.ref)}">Discuter avec CÉLESTE MARKET</a></div></div>`).join(""):`<p class="mut">Aucune commande enregistrée. Vos commandes apparaîtront ici.</p>`}</div>`;
+ $("#app").innerHTML=head()+`<div class="wrap"><h2>Mes commandes et paiements</h2>${o.length?o.map(x=>`<div class="ord"><h3>${esc(x.ref)}</h3><p class="mut">${esc(x.date)}</p><p>${esc(x.items)}</p><b>${esc(x.total)}</b> <span class="pill" id="st-${esc(x.tracking)}">Chargement…</span><div id="payment-${esc(x.tracking)}" class="mut">Chargement du suivi de paiement…</div><div class="stack"><a class="btn alt sm" target="_blank" rel="noopener" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Bonjour CÉLESTE MARKET, concernant ma commande "+x.ref)}">Discuter avec CÉLESTE MARKET</a></div></div>`).join(""):`<p class="mut">Aucune commande enregistrée. Vos commandes apparaîtront ici.</p>`}</div>`;
  if(!db)return;
  for(const x of o){
+  const box=document.getElementById("payment-"+x.tracking);
   try{
-   const st=await getDoc(doc(db,"order_statuses",x.tracking)),se=document.getElementById("st-"+x.tracking);
-   if(se)se.textContent=st.exists()?(ST[st.data().status]||st.data().status):"Envoyée";
-   const id=x.orderId||x.id;if(!id)continue;
-   const snap=await getDoc(doc(db,"store_orders",id)),box=document.getElementById("payment-"+id);
+   const snap=await getDoc(doc(db,"order_statuses",x.tracking)),se=document.getElementById("st-"+x.tracking);
+   if(!snap.exists()){if(se)se.textContent="Envoyée";if(box)box.textContent="Suivi de paiement indisponible pour cette ancienne commande.";continue}
+   const d=snap.data();
+   if(se)se.textContent=ST[d.status]||d.status||"Envoyée";
    if(!box)continue;
-   if(!snap.exists()){box.textContent="Suivi de paiement indisponible pour cette commande.";continue}
-   const d=snap.data(),total=Number(d.totalEur)||0,paid=Number(d.paidAmountEur)||0,balance=Math.max(0,total-paid),pct=total?Math.min(100,paid/total*100):0;
+   const total=Number(d.totalEur)||0,paid=Number(d.paidAmountEur)||0,balance=Math.max(0,Number(d.balanceEur??(total-paid))),pct=total?Math.min(100,paid/total*100):0;
    box.innerHTML=`<p><b>Mode :</b> ${d.paymentPlan==="INSTALLMENTS"?"Paiement par tranches":"Paiement intégral"}</p><p><b>Déjà payé :</b> ${F(paid)} · <b>Reste :</b> ${F(balance)}</p><div style="height:9px;background:var(--surf);border-radius:99px;overflow:hidden"><div style="height:9px;width:${pct}%;background:var(--go)"></div></div><small>${pct.toFixed(0)} % réglé · ${d.paymentStatus==="PAID"?"Paiement terminé":d.paymentStatus==="PARTIAL"?"Paiement partiel":"En attente de confirmation des versements"}</small>${(d.paymentHistory||[]).length?`<p><b>Historique des versements</b></p>${d.paymentHistory.map(p=>`<p class="mut">• ${esc(p.dateLabel||"Date non précisée")} : ${esc(p.amountFormatted||F(p.amountEur||0))}</p>`).join("")}`:""}`;
-  }catch{const box=document.getElementById("payment-"+(x.orderId||x.id));if(box)box.textContent="Impossible de charger le suivi. Réessayez plus tard."}
+  }catch{if(box)box.textContent="Impossible de charger le suivi. Réessayez plus tard."}
  }
 }
 /* ================== ESPACE ADMIN ================== */
@@ -195,7 +196,7 @@ function adminView(){
  if(A.tab==="prod")prodTab();else if(A.tab==="orders")ordTab();else invTab()}
 async function prodTab(){
  const b=$("#ab");b.innerHTML=`<button class="btn" data-a="newp">+ Ajouter un article</button><p class="mut" id="pl">Chargement…</p>`;
- try{const s=A.isSuper?await getDocs(collection(db,"products")):await getDocs(query(collection(db,"products"),where("active","==",true)));A.products=s.docs.map(d=>fromDoc(d.id,d.data())).filter(p=>Object.prototype.hasOwnProperty.call(CATS,p.category)).filter(p=>Object.prototype.hasOwnProperty.call(CATS,p.category))}catch(e){A.msg="Lecture des produits refusée.";A.products=[]}
+ try{const s=A.isSuper?await getDocs(collection(db,"products")):await getDocs(query(collection(db,"products"),where("active","==",true)));A.products=s.docs.map(d=>fromDoc(d.id,d.data())).filter(p=>Object.prototype.hasOwnProperty.call(CATS,p.category))}catch(e){A.msg="Lecture des produits refusée.";A.products=[]}
  const L=A.products;$("#pl").outerHTML=L.length?L.map(p=>`<div class="panel"><img src="${esc(p.img)}" alt=""><div><h3>${esc(p.name)}</h3><span class="mut">${esc(CATS[p.category]||p.category)} · ${M(p.priceEur)} ${p.active?"":"· masqué"} ${p.inStock?"":"· épuisé"}</span></div><div class="acts"><button class="btn alt sm" data-a="editp" data-id="${esc(p.id)}">Modifier</button><button class="btn alt sm" data-a="stock" data-id="${esc(p.id)}">${p.inStock?"Marquer épuisé":"Remettre en stock"}</button><button class="btn alt sm" data-a="vis" data-id="${esc(p.id)}">${p.active?"Masquer":"Afficher"}</button>${A.confirmDel===p.id?`<button class="btn dng sm" data-a="delp" data-id="${esc(p.id)}">Confirmer la suppression</button>`:`<button class="btn dng sm" data-a="askdel" data-id="${esc(p.id)}">Supprimer</button>`}</div></div>`).join(""):`<p class="mut">Aucun article dans la boutique. Ajoutez votre premier article céleste.</p>`}
 function formP(p){
  const e=p||{name:"",category:"VETEMENTS",priceEur:0,description:""};
@@ -247,12 +248,17 @@ async function recordPayment(id){
  if(!o||!Number.isFinite(fcfa)||fcfa<100){A.msg="Indiquez un versement reçu d’au moins 100 FCFA.";render();return}
  const amountEur=fcfa/R,total=Number(o.totalEur)||0,paid=Number(o.paidAmountEur)||0,balance=Math.max(0,total-paid);
  if(amountEur>balance+0.000001){A.msg="Le versement dépasse le solde restant.";render();return}
- const nextPaid=Math.min(total,paid+amountEur),history=[...(o.paymentHistory||[]),{amountEur,dateLabel:new Date().toLocaleString("fr-FR"),recordedBy:A.user.uid,amountFormatted:F(amountEur)}];
- try{await updateDoc(doc(db,"store_orders",id),{paidAmountEur:nextPaid,balanceEur:Math.max(0,total-nextPaid),paymentStatus:nextPaid>=total-0.000001?"PAID":"PARTIAL",paymentHistory:history,updatedAt:serverTimestamp()});A.msg="Versement enregistré.";await ordTab()}catch(e){A.msg="Enregistrement du versement refusé. Les règles de la base de données seront à vérifier.";render()}
+ const nextPaid=Math.min(total,paid+amountEur),nextBalance=Math.max(0,total-nextPaid),paymentStatus=nextPaid>=total-0.000001?"PAID":"PARTIAL",history=[...(o.paymentHistory||[]),{amountEur,dateLabel:new Date().toLocaleString("fr-FR"),recordedBy:A.user.uid,amountFormatted:F(amountEur)}];
+ try{
+  const batch=writeBatch(db),now=serverTimestamp();
+  batch.update(doc(db,"store_orders",id),{paidAmountEur:nextPaid,balanceEur:nextBalance,paymentStatus,paymentHistory:history,updatedAt:now});
+  if(o.trackingId)batch.update(doc(db,"order_statuses",o.trackingId),{paidAmountEur:nextPaid,balanceEur:nextBalance,paymentStatus,paymentHistory:history.map(p=>({amountEur:p.amountEur,dateLabel:p.dateLabel,amountFormatted:p.amountFormatted})),updatedAt:now});
+  await batch.commit();A.msg="Versement enregistré.";await ordTab()
+ }catch(e){A.msg="Enregistrement du versement refusé : "+(e.code||"vérifiez les règles Firestore.");render()}
 }
 async function setStatus(id,status,issue){
- const o=A.orders.find(x=>x.id===id);const f={status,updatedAt:serverTimestamp()};if(issue){f.issuedBy=A.user.uid;f.issuedAt=serverTimestamp()}
- try{await updateDoc(doc(db,"store_orders",id),f);if(o?.trackingId)try{await updateDoc(doc(db,"order_statuses",o.trackingId),{status,updatedAt:serverTimestamp()})}catch{}}catch{A.msg="Mise à jour refusée.";render();return false}
+ const o=A.orders.find(x=>x.id===id);const now=serverTimestamp(),f={status,updatedAt:now};if(issue){f.issuedBy=A.user.uid;f.issuedAt=now}
+ try{const batch=writeBatch(db);batch.update(doc(db,"store_orders",id),f);if(o?.trackingId)batch.update(doc(db,"order_statuses",o.trackingId),{status,updatedAt:now});await batch.commit()}catch{A.msg="Mise à jour refusée.";render();return false}
  return true}
 const receiptText=o=>["🧾 *REÇU OFFICIEL — C-MARKET* ✅","Référence : *"+o.orderRef+"*","Date : "+o.dateLabel,"","👤 *Client & livraison :*","Nom : "+o.customerName,"WhatsApp : "+o.customerPhone,"Localisation : "+o.deliveryAddress,"","👕 *Articles :*",...(o.lineItems||[]).map(l=>"• "+l),"","*TOTAL : "+o.totalFormatted+"*","Règlement : "+(PAY[o.paymentMethod]?.[0]||""),"Signature : "+String(o.receiptSignature).slice(0,16),"","Merci de votre confiance ! — CÉLESTE MARKET"].join("\n");
 function waLink(phone,text){return"https://wa.me/"+phone.replace(/[^0-9]/g,"")+"?text="+encodeURIComponent(text)}
@@ -303,7 +309,7 @@ document.addEventListener("click",async e=>{
  else if(a==="receipt"){const o=A.orders.find(x=>x.id===id);window.open(waLink(o.customerPhone,receiptText(o)),"_blank");if(await setStatus(id,"RECU_EMIS",true))ordTab()}
  else if(a==="addpayment")await recordPayment(id);
   else if(a==="print"){printReceipt(A.orders.find(x=>x.id===id))}
- else if(a==="delo"){try{await deleteDoc(doc(db,"store_orders",id));ordTab()}catch{A.msg="Suppression refusée.";render()}}
+ else if(a==="delo"){try{const o=A.orders.find(x=>x.id===id),batch=writeBatch(db);batch.delete(doc(db,"store_orders",id));if(o?.trackingId)batch.delete(doc(db,"order_statuses",o.trackingId));await batch.commit();ordTab()}catch{A.msg="Suppression refusée.";render()}}
  else if(a==="mkinv")mkInv();
  else if(a==="revoke"){try{await updateDoc(doc(db,"admin_invites",id),{revoked:true});invTab()}catch{A.msg="Révocation refusée.";render()}}
  else if(a==="copy"){try{await navigator.clipboard.writeText(A.link);el.textContent="Lien copié"}catch{el.textContent="Copie impossible : sélectionnez le lien"}}});
