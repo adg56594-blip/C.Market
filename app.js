@@ -141,6 +141,7 @@ async function ordersView(){
    const d=snap.data();
    if(se)se.textContent=ST[d.status]||d.status||"Envoyée";
    if(!box)continue;
+   if(typeof d.totalEur!=="number"){box.textContent="Le suivi détaillé des paiements est disponible pour les commandes créées après la mise à jour.";continue}
    const total=Number(d.totalEur)||0,paid=Number(d.paidAmountEur)||0,balance=Math.max(0,Number(d.balanceEur??(total-paid))),pct=total?Math.min(100,paid/total*100):0;
    box.innerHTML=`<p><b>Mode :</b> ${d.paymentPlan==="INSTALLMENTS"?"Paiement par tranches":"Paiement intégral"}</p><p><b>Déjà payé :</b> ${F(paid)} · <b>Reste :</b> ${F(balance)}</p><div style="height:9px;background:var(--surf);border-radius:99px;overflow:hidden"><div style="height:9px;width:${pct}%;background:var(--go)"></div></div><small>${pct.toFixed(0)} % réglé · ${d.paymentStatus==="PAID"?"Paiement terminé":d.paymentStatus==="PARTIAL"?"Paiement partiel":"En attente de confirmation des versements"}</small>${(d.paymentHistory||[]).length?`<p><b>Historique des versements</b></p>${d.paymentHistory.map(p=>`<p class="mut">• ${esc(p.dateLabel||"Date non précisée")} : ${esc(p.amountFormatted||F(p.amountEur||0))}</p>`).join("")}`:""}`;
   }catch{if(box)box.textContent="Impossible de charger le suivi. Réessayez plus tard."}
