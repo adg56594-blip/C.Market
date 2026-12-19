@@ -1,6 +1,6 @@
 // Service worker C-market : réseau d'abord, copie hors ligne en secours
-const C="cmarket-v1";
-const SHELL=["./","index.html","app.js","firebase-config.js","manifest.webmanifest","icons/icon-192.png","icons/icon-512.png","img/veste_lin.jpg","img/robe_terracotta.jpg","img/chemise_ivoire.jpg","img/pantalon_espresso.jpg"];
+const C="celeste-market-v2";
+const SHELL=["./","index.html","app.js","firebase-config.js","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png","veste_lin.jpg","robe_terracotta.jpg","chemise_ivoire.jpg","pantalon_espresso.jpg"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener("fetch",e=>{
