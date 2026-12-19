@@ -198,13 +198,13 @@ async function prodTab(){
  try{const s=A.isSuper?await getDocs(collection(db,"products")):await getDocs(query(collection(db,"products"),where("active","==",true)));A.products=s.docs.map(d=>fromDoc(d.id,d.data())).filter(p=>Object.prototype.hasOwnProperty.call(CATS,p.category)).filter(p=>Object.prototype.hasOwnProperty.call(CATS,p.category))}catch(e){A.msg="Lecture des produits refusée.";A.products=[]}
  const L=A.products;$("#pl").outerHTML=L.length?L.map(p=>`<div class="panel"><img src="${esc(p.img)}" alt=""><div><h3>${esc(p.name)}</h3><span class="mut">${esc(CATS[p.category]||p.category)} · ${M(p.priceEur)} ${p.active?"":"· masqué"} ${p.inStock?"":"· épuisé"}</span></div><div class="acts"><button class="btn alt sm" data-a="editp" data-id="${esc(p.id)}">Modifier</button><button class="btn alt sm" data-a="stock" data-id="${esc(p.id)}">${p.inStock?"Marquer épuisé":"Remettre en stock"}</button><button class="btn alt sm" data-a="vis" data-id="${esc(p.id)}">${p.active?"Masquer":"Afficher"}</button>${A.confirmDel===p.id?`<button class="btn dng sm" data-a="delp" data-id="${esc(p.id)}">Confirmer la suppression</button>`:`<button class="btn dng sm" data-a="askdel" data-id="${esc(p.id)}">Supprimer</button>`}</div></div>`).join(""):`<p class="mut">Aucun article dans la boutique. Ajoutez votre premier article céleste.</p>`}
 function formP(p){
- const e=p||{name:"",category:"VESTES",priceEur:0,description:""};
+ const e=p||{name:"",category:"VETEMENTS",priceEur:0,description:""};
  const pv=x=>x?(cur==="FCFA"?eurFcfa(x):x.toFixed(2)):"";
  $("#dfb").innerHTML=`<button class="x" data-a="close" aria-label="Fermer">✕</button><h2>${p?"Modifier":"Ajouter"} un article</h2>
  <p class="mut">Seulement les informations essentielles sont demandées.</p>
  <label class="fld">Photo (facultatif)<input id="f-file" type="file" accept="image/*"></label>
  <label class="fld">Nom de l’article *<input id="f-name" maxlength="80" value="${esc(e.name)}" placeholder="Ex. Soutane blanche"></label>
- <label class="fld">Catégorie<select id="f-cat">${(Object.prototype.hasOwnProperty.call(CATS,e.category)&&["VESTES","ROBES","HAUTS","PANTALONS"].includes(e.category)?[]:[`<option value="" selected disabled>Choisissez une catégorie compatible</option>`]).join("")}${Object.entries(CATS).filter(([k])=>["VESTES","ROBES","HAUTS","PANTALONS"].includes(k)).map(([k,v])=>`<option value="${k}" ${e.category===k?"selected":""}>${v}</option>`).join("")}</select></label>
+ <label class="fld">Catégorie<select id="f-cat">${Object.entries(STORE_CATS).map(([k,v])=>`<option value="${k}" ${e.category===k?"selected":""}>${v}</option>`).join("")}</select></label>
  <label class="fld">Prix (${cur==="FCFA"?"FCFA":"€"}) *<input id="f-price" inputmode="decimal" value="${pv(e.priceEur)}" placeholder="Ex. 5000"></label>
  <label class="fld">Description (facultatif)<textarea id="f-desc" rows="2" maxlength="1000" placeholder="Quelques informations sur l’article…">${esc(e.description||"")}</textarea></label>
  <p class="err" id="fe2"></p><button class="btn" style="width:100%" data-a="savep" data-id="${esc(p?.id||"")}">${p?"Enregistrer les modifications":"Ajouter le produit"}</button>`;
@@ -219,7 +219,7 @@ async function saveP(id){
  if(!price||price>50000)return err("Indiquez un prix valide.");
  const existing=id?A.products.find(p=>p.id===id):null;
  const category=v("#f-cat");
- if(!["VESTES","ROBES","HAUTS","PANTALONS"].includes(category))return err("Choisissez une catégorie autorisée.");
+ if(!Object.prototype.hasOwnProperty.call(STORE_CATS,category))return err("Choisissez une catégorie autorisée.");
  const oldColors=existing?.cols||[];
  const d={name,subtitle:(existing?.subtitle||name).slice(0,120),category,priceEur:price,fabric:(existing?.fabric||"Non précisé").slice(0,240),description:(desc.length>=5?desc:(desc?desc+" — article céleste":"Article céleste." )).slice(0,1000),careNote:(existing?.careNote||"Non précisé").slice(0,240),sizes:(existing?.sizes?.length?existing.sizes:["Taille unique"]).slice(0,10),colorNames:(oldColors.length?oldColors.map(x=>x[0]):["Blanc"]).slice(0,8),colorHexes:(oldColors.length?oldColors.map(x=>0xFF000000+parseInt(x[1].replace("#",""),16)):[0xFFFFFFFF]).slice(0,8),outOfStockSizes:(existing?.oos||[]).slice(0,10),updatedAt:serverTimestamp()};
  if(existing?.originalPriceEur)d.originalPriceEur=existing.originalPriceEur;
