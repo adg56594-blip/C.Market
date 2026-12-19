@@ -7,7 +7,7 @@ import {firebaseConfig,databaseId,WHATSAPP} from "./firebase-config.js";
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
-const R=655.957,FREE=150,FEE=9,CATS={VETEMENTS:"Vêtements célestes",PARFUMS:"Parfums",ACCESSOIRES:"Accessoires",BOUGIES:"Bougies",PAGNES:"Pagnes & tissus",LIVRES:"Livres & objets de dévotion"};
+const R=655.957,FREE=150,FEE=9,CATS={VETEMENTS:"Vêtements célestes",PARFUMS:"Parfums",ACCESSOIRES:"Accessoires",BOUGIES:"Bougies",PAGNES:"Pagnes & tissus",LIVRES:"Livres & objets de dévotion",VESTES:"Vestes",ROBES:"Robes",HAUTS:"Hauts",PANTALONS:"Pantalons"};
 const eurFcfa=e=>e>0?Math.round(e*R/100)*100:0;
 const F=e=>eurFcfa(e).toLocaleString("fr-FR")+" FCFA";
 let cur=LS.get("cm_cur","FCFA");
@@ -185,7 +185,7 @@ function formP(p){
  <p class="mut">Seulement les informations essentielles sont demandées.</p>
  <label class="fld">Photo (facultatif)<input id="f-file" type="file" accept="image/*"></label>
  <label class="fld">Nom de l’article *<input id="f-name" maxlength="80" value="${esc(e.name)}" placeholder="Ex. Soutane blanche"></label>
- <label class="fld">Catégorie<select id="f-cat">${Object.entries(CATS).map(([k,v])=>`<option value="${k}" ${e.category===k?"selected":""}>${v}</option>`).join("")}</select></label>
+ <label class="fld">Catégorie<select id="f-cat">${Object.entries(CATS).filter(([k])=>["VESTES","ROBES","HAUTS","PANTALONS"].includes(k)).map(([k,v])=>`<option value="${k}" ${e.category===k?"selected":""}>${v}</option>`).join("")}</select></label>
  <label class="fld">Prix (${cur==="FCFA"?"FCFA":"€"}) *<input id="f-price" inputmode="decimal" value="${pv(e.priceEur)}" placeholder="Ex. 5000"></label>
  <label class="fld">Description (facultatif)<textarea id="f-desc" rows="2" maxlength="1000" placeholder="Quelques informations sur l’article…">${esc(e.description||"")}</textarea></label>
  <p class="err" id="fe2"></p><button class="btn" style="width:100%" data-a="savep" data-id="${esc(p?.id||"")}">${p?"Enregistrer les modifications":"Ajouter le produit"}</button>`;
@@ -199,14 +199,17 @@ async function saveP(id){
  if(name.length<2)return err("Indiquez le nom de l’article.");
  if(!price||price>50000)return err("Indiquez un prix valide.");
  const existing=id?A.products.find(p=>p.id===id):null;
- const d={name,subtitle:existing?.subtitle||name,category:v("#f-cat"),priceEur:price,fabric:existing?.fabric||"",description:desc,careNote:existing?.careNote||"",sizes:existing?.sizes||[],colorNames:(existing?.cols||[]).map(x=>x[0]),colorHexes:(existing?.cols||[]).map(x=>0xFF000000+parseInt(x[1].replace("#",""),16)),outOfStockSizes:existing?.oos||[],updatedAt:serverTimestamp()};
+ const category=v("#f-cat");
+ if(!["VESTES","ROBES","HAUTS","PANTALONS"].includes(category))return err("Choisissez une catégorie autorisée.");
+ const oldColors=existing?.cols||[];
+ const d={name,subtitle:(existing?.subtitle||name).slice(0,120),category,priceEur:price,fabric:(existing?.fabric||"Non précisé").slice(0,240),description:(desc.length>=5?desc:(desc?desc+" — article céleste":"Article céleste." )).slice(0,1000),careNote:(existing?.careNote||"Non précisé").slice(0,240),sizes:(existing?.sizes?.length?existing.sizes:["Taille unique"]).slice(0,10),colorNames:(oldColors.length?oldColors.map(x=>x[0]):["Blanc"]).slice(0,8),colorHexes:(oldColors.length?oldColors.map(x=>0xFF000000+parseInt(x[1].replace("#",""),16)):[0xFFFFFFFF]).slice(0,8),outOfStockSizes:(existing?.oos||[]).slice(0,10),updatedAt:serverTimestamp()};
  if(existing?.originalPriceEur)d.originalPriceEur=existing.originalPriceEur;
  if(existing?.badge)d.badge=existing.badge;
  if(existing?.imageUrl)d.imageUrl=existing.imageUrl;
  const f=$("#f-file").files[0];if(f){try{const o=await compress(f);if(!o)return err("Photo trop lourde : choisissez-en une plus petite.");d.imageData=o;delete d.imageUrl}catch{return err("Photo illisible.")}}
  try{
-  if(id){d.presetImageKey=existing?.preset||"veste_lin";await updateDoc(doc(db,"products",id),d)}
-  else{d.presetImageKey="";d.inStock=true;d.active=true;d.createdBy=A.user.uid;d.createdAt=serverTimestamp();await setDoc(doc(db,"products",rid(8)+"-"+name.toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,40).replace(/^-+|-+$/g,"")),d)}
+  if(id){d.presetImageKey=(existing?.preset&&existing.preset.length>=2?existing.preset:"veste_lin");await updateDoc(doc(db,"products",id),d)}
+  else{d.presetImageKey="veste_lin";d.inStock=true;d.active=true;d.createdBy=A.user.uid;d.createdAt=serverTimestamp();await setDoc(doc(db,"products",rid(8)+"-"+name.toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,40).replace(/^-+|-+$/g,"")),d)}
   $("#df").close();A.msg="";loadCatalog();prodTab()}catch(e){err("Enregistrement refusé : "+(e.code||e.message))}}
 async function patchP(id,f){try{await updateDoc(doc(db,"products",id),{...f,updatedAt:serverTimestamp()});loadCatalog();prodTab()}catch(e){A.msg="Action refusée.";render()}}
 
