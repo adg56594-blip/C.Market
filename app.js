@@ -105,27 +105,39 @@ function checkout(){
 async function send(){
  const v=id=>$(id).value.trim(),nom=v("#fn"),pre=v("#fp"),tel=v("#fw"),adr=v("#fa"),note=v("#fo");
  if(!nom||!pre||tel.length<6||adr.length<4){$("#fe").textContent="Renseignez le nom, le prénom, un numéro WhatsApp valide et l’adresse de livraison.";return}
+ if(!db){$("#fe").textContent="La connexion à la base de données est indisponible. Votre commande n’a pas été enregistrée. Réessayez plus tard.";return}
+ const button=$('[data-a="send"]');if(button?.disabled)return;if(button)button.disabled=true;
  const t=totals(),ref="CM-"+(1000+Math.floor(Math.random()*9000)),pay=$("input[name=pay]:checked").value,paymentPlan=$("input[name=paymentPlan]:checked").value,client=(pre+" "+nom).slice(0,80);
  const requestedFcfa=paymentPlan==="FULL"?eurFcfa(t.tot):Math.floor(Number($("#firstPay")?.value||0)/100)*100;
- if(paymentPlan==="INSTALLMENTS"&&(!Number.isFinite(requestedFcfa)||requestedFcfa<100||requestedFcfa>=eurFcfa(t.tot))){$("#fe").textContent="Pour payer par tranches, indiquez un premier versement d’au moins 100 FCFA et inférieur au total.";return}
+ if(paymentPlan==="INSTALLMENTS"&&(!Number.isFinite(requestedFcfa)||requestedFcfa<100||requestedFcfa>=eurFcfa(t.tot))){$("#fe").textContent="Pour payer par tranches, indiquez un premier versement d’au moins 100 FCFA et inférieur au total.";if(button)button.disabled=false;return}
  const requestedInitialPaymentEur=paymentPlan==="FULL"?t.tot:requestedFcfa/R;
  const lines=cart.map(l=>{const p=prod(l.id);return `${l.q}x ${p.name}${l.sz?" (Option "+l.sz+")":""}${l.col?" ("+l.col+")":""} — ${F(p.priceEur*l.q)}`});
  const msg=["🛍️ *NOUVELLE COMMANDE — CÉLESTE MARKET* ✨","Réf : *"+ref+"*","","👕 *Articles commandés :*",...lines.map(l=>"• "+l),"","💶 *Récapitulatif :*","Sous-total : "+F(t.sub),...(t.pc?[`Code promo (${promo} -${t.pc}%) : -${F(t.ds)}`]:[]),"Livraison : "+(t.dl?F(t.dl):"Offerte"),"*TOTAL COMMANDE : "+F(t.tot)+"*","","💳 *Mode de paiement :* "+(paymentPlan==="FULL"?"Paiement intégral":"Paiement par tranches"),"Premier versement souhaité : "+F(requestedInitialPaymentEur),"Moyen de règlement : "+PAY[pay][0],"","📦 *Livraison & coordonnées :*","Client : "+client,"WhatsApp : "+tel,"Localisation : "+adr,...(note?["Note : "+note]:[]),"","Merci de confirmer ma commande 🙏"].join("\n");
  const rec={ref,tracking:rid(32),id:rid(20),orderId:null,paymentPlan,requestedInitialPaymentEur,paidAmountEur:0,date:new Date().toLocaleString("fr-FR"),total:F(t.tot),items:lines.join(" ; ").slice(0,1000)};
  rec.orderId=rec.id;
- const saving=saveOrder(rec,lines,t,client,tel,adr,note,pay,msg,promo,paymentPlan,requestedInitialPaymentEur);
- window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`,"_blank");
+ const waUrl=`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`;
+ const waWindow=window.open("about:blank","_blank");
+ try{await saveOrder(rec,lines,t,client,tel,adr,note,pay,msg,promo,paymentPlan,requestedInitialPaymentEur)}
+ catch(e){
+  if(waWindow)waWindow.close();
+  console.warn("Commande non enregistrée",e);
+  $("#fe").textContent="Commande non enregistrée dans la base de données ("+(e.code||"erreur de connexion")+"). Vérifiez la connexion puis réessayez. Votre panier a été conservé.";
+  if(button)button.disabled=false;
+  return;
+ }
+ if(waWindow)waWindow.location.href=waUrl;else location.href=waUrl;
  const o=LS.get("cm_orders",[]);o.unshift(rec);LS.set("cm_orders",o.slice(0,50));
- cart=[];promo=null;done=ref;save();render();checkout();await saving}
+ cart=[];promo=null;done=ref;save();render();checkout()
+}
 async function saveOrder(rec,lines,t,client,tel,adr,note,pay,msg,promoCode,paymentPlan,requestedInitialPaymentEur){
- if(!db)return;
- try{
-  const now=serverTimestamp(),sig=await sha(JSON.stringify([rec.ref,rec.total,rec.items,Date.now()]));
-  const total=Math.max(.01,t.tot),statusRef=doc(db,"order_statuses",rec.tracking);
-  const statusData={orderRef:rec.ref,status:"EN_ATTENTE_ADMIN",paymentPlan,totalEur:total,paidAmountEur:0,balanceEur:total,paymentStatus:"UNPAID",paymentHistory:[],createdAt:now,updatedAt:now};
-  const d={orderRef:rec.ref,dateLabel:rec.date.slice(0,40),itemsSummary:rec.items,lineItems:lines.slice(0,50),itemCount:Math.min(200,cartCountOf(lines)),subtotalEur:Math.max(.01,t.sub),discountPercent:t.pc,discountAmountEur:t.ds,deliveryFeeEur:t.dl,totalEur:total,totalFormatted:rec.total,customerName:client,customerPhone:tel.slice(0,30),deliveryAddress:adr.slice(0,240),paymentMethod:pay,paymentPlan,requestedInitialPaymentEur,paidAmountEur:0,balanceEur:total,paymentStatus:"UNPAID",paymentHistory:[],status:"EN_ATTENTE_ADMIN",whatsappMessage:msg.slice(0,3000),merchantNumber:"+"+WHATSAPP,receiptSignature:sig,trackingId:rec.tracking,createdAt:now,updatedAt:now};
-  if(note)d.orderNote=note.slice(0,240);if(promoCode)d.appliedPromoCode=promoCode;
-  const batch=writeBatch(db);batch.set(statusRef,statusData);batch.set(doc(db,"store_orders",rec.id),d);await batch.commit()}catch(e){console.warn("Commande non enregistrée",e)}}
+ if(!db)throw new Error("firestore-unavailable");
+ const now=serverTimestamp(),sig=await sha(JSON.stringify([rec.ref,rec.total,rec.items,Date.now()]));
+ const total=Math.max(.01,t.tot),statusRef=doc(db,"order_statuses",rec.tracking);
+ const statusData={orderRef:rec.ref,status:"EN_ATTENTE_ADMIN",paymentPlan,totalEur:total,paidAmountEur:0,balanceEur:total,paymentStatus:"UNPAID",paymentHistory:[],createdAt:now,updatedAt:now};
+ const d={orderRef:rec.ref,dateLabel:rec.date.slice(0,40),itemsSummary:rec.items,lineItems:lines.slice(0,50),itemCount:Math.min(200,cartCountOf(lines)),subtotalEur:Math.max(.01,t.sub),discountPercent:t.pc,discountAmountEur:t.ds,deliveryFeeEur:t.dl,totalEur:total,totalFormatted:rec.total,customerName:client,customerPhone:tel.slice(0,30),deliveryAddress:adr.slice(0,240),paymentMethod:pay,paymentPlan,requestedInitialPaymentEur,paidAmountEur:0,balanceEur:total,paymentStatus:"UNPAID",paymentHistory:[],status:"EN_ATTENTE_ADMIN",whatsappMessage:msg.slice(0,3000),merchantNumber:"+"+WHATSAPP,receiptSignature:sig,trackingId:rec.tracking,createdAt:now,updatedAt:now};
+ if(note)d.orderNote=note.slice(0,240);if(promoCode)d.appliedPromoCode=promoCode;
+ const batch=writeBatch(db);batch.set(statusRef,statusData);batch.set(doc(db,"store_orders",rec.id),d);await batch.commit()
+}
 const cartCountOf=l=>l.reduce((a,s)=>a+(parseInt(s)||1),0);
 
 /* ---------- mes commandes ---------- */
