@@ -28,7 +28,7 @@ if(configured){const app=initializeApp(firebaseConfig);auth=getAuth(app);db=init
 
 /* ---------- catalogue ---------- */
 const FALLBACK=[];
-const imgOf=d=>d.imageData?"data:image/jpeg;base64,"+d.imageData:(d.imageUrl&&d.imageUrl.startsWith("https://")?d.imageUrl:`${/^[a-z_]+$/.test(d.presetImageKey||"")?d.presetImageKey:""}.jpg`);
+const imgOf=d=>d.imageData?"data:image/jpeg;base64,"+d.imageData:(d.imageUrl&&d.imageUrl.startsWith("https://")?d.imageUrl:"embleme-celeste.svg");
 const fromDoc=(id,d)=>({id,name:d.name,subtitle:d.subtitle,category:d.category,priceEur:d.priceEur,originalPriceEur:d.originalPriceEur||null,badge:d.badge||"",fabric:d.fabric,description:d.description,careNote:d.careNote,sizes:d.sizes||[],cols:(d.colorNames||[]).map((n,i)=>[n,colHex(d.colorHexes[i])]),preset:d.presetImageKey,inStock:d.inStock!==false,oos:d.outOfStockSizes||[],active:d.active!==false,imageUrl:d.imageUrl||"",img:imgOf(d)});
 let P=FALLBACK,live=false;
 async function loadCatalog(){
@@ -206,7 +206,7 @@ async function saveP(id){
  const f=$("#f-file").files[0];if(f){try{const o=await compress(f);if(!o)return err("Photo trop lourde : choisissez-en une plus petite.");d.imageData=o;delete d.imageUrl}catch{return err("Photo illisible.")}}
  try{
   if(id){d.presetImageKey=existing?.preset||"veste_lin";await updateDoc(doc(db,"products",id),d)}
-  else{d.presetImageKey="veste_lin";d.inStock=true;d.active=true;d.createdBy=A.user.uid;d.createdAt=serverTimestamp();await setDoc(doc(db,"products",rid(8)+"-"+name.toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,40).replace(/^-+|-+$/g,"")),d)}
+  else{d.presetImageKey="";d.inStock=true;d.active=true;d.createdBy=A.user.uid;d.createdAt=serverTimestamp();await setDoc(doc(db,"products",rid(8)+"-"+name.toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,40).replace(/^-+|-+$/g,"")),d)}
   $("#df").close();A.msg="";loadCatalog();prodTab()}catch(e){err("Enregistrement refusé : "+(e.code||e.message))}}
 async function patchP(id,f){try{await updateDoc(doc(db,"products",id),{...f,updatedAt:serverTimestamp()});loadCatalog();prodTab()}catch(e){A.msg="Action refusée.";render()}}
 
