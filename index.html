@@ -2,11 +2,11 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>C-market – Mode & Prêt-à-Porter</title>
+<title>CÉLESTE MARKET — Boutique du Christianisme Céleste</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1565c0">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="icon" type="image/svg+xml" href="embleme-celeste.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -106,10 +106,33 @@ body{background:var(--bg)}
 @keyframes orbTurn{0%{transform:rotateY(-180deg) scale(.2);opacity:0}65%{transform:rotateY(18deg) scale(1.08);opacity:1}100%{transform:rotateY(0) scale(1)}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.intro-orb,.hero-symbol{animation:none}.intro3d{transition:none}}
 
+
+/* Emblème céleste et ouverture arc-en-ciel 3D */
+.top .brand{display:flex;align-items:center;gap:11px}
+.brand-mark{width:58px;height:58px;object-fit:contain;flex:none}
+.brand b{font-size:clamp(18px,4vw,23px);letter-spacing:.015em;color:#0b3977}
+.brand span{display:block;font-size:11px;line-height:1.3}
+.hero-art{background:radial-gradient(circle at 50% 45%,#fff 0,#e9f4ff 42%,#c4def9 100%)}
+.hero-emblem{width:min(88%,340px);height:230px;object-fit:contain;filter:drop-shadow(0 16px 20px rgba(10,45,90,.18));animation:emblemHover 5s ease-in-out infinite}
+@keyframes emblemHover{0%,100%{transform:translateY(0) rotateY(-5deg)}50%{transform:translateY(-10px) rotateY(5deg)}}
+.intro3d{background:radial-gradient(ellipse at center,#fff 0,#eaf4ff 48%,#0b3977 100%);overflow:hidden}
+.intro-core{position:relative;z-index:2;gap:12px}
+.rainbow-stage{width:min(84vw,390px);aspect-ratio:1;position:relative;display:grid;place-items:center;perspective:1000px}
+.rainbow-ring{position:absolute;inset:4%;border-radius:50%;background:conic-gradient(#e31e2b 0 58deg,#ffe21c 58deg 116deg,#078c55 116deg 174deg,#159bd7 174deg 232deg,#65469a 232deg 290deg,#e31e2b 290deg 360deg);transform:rotateX(67deg) rotateZ(-15deg);animation:rainbowOrbit 3.6s ease-in-out infinite;filter:drop-shadow(0 12px 24px rgba(8,38,80,.25))}
+.rainbow-ring:after{content:"";position:absolute;inset:12%;border-radius:50%;background:linear-gradient(145deg,#fff,#eaf4ff);box-shadow:inset 0 0 25px rgba(13,71,161,.16)}
+.rainbow-mark{position:relative;z-index:2;width:66%;height:76%;object-fit:contain;filter:drop-shadow(0 12px 20px rgba(0,0,0,.22));animation:markRise 2.4s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rainbowOrbit{0%{transform:rotateX(67deg) rotateZ(-25deg) scale(.68)}50%{transform:rotateX(67deg) rotateZ(155deg) scale(1.04)}100%{transform:rotateX(67deg) rotateZ(335deg) scale(.68)}}
+@keyframes markRise{0%{opacity:0;transform:translateY(30px) rotateY(-90deg) scale(.6)}100%{opacity:1;transform:translateY(0) rotateY(0) scale(1)}}
+.intro-name{color:#0b3977;text-shadow:0 2px 0 #fff}
+.intro-tag{color:#fff;background:#0b3977;border-radius:99px;padding:7px 14px;letter-spacing:.12em}
+.sp .logo{background:#fff;border:2px solid #d5e2f3;overflow:hidden}
+.sp .logo img{width:100%;height:100%;object-fit:contain;padding:3px}
+@media(prefers-reduced-motion:reduce){.rainbow-ring,.rainbow-mark,.hero-emblem{animation:none}}
+
 </style>
 </head>
 <body>
-<div class="intro3d" id="intro3d" aria-label="Introduction Céleste Market"><div class="intro-core"><div class="intro-orb"><span class="intro-cross">✝</span></div><div class="intro-name">CÉLESTE MARKET</div><div class="intro-tag">La boutique du Christianisme Céleste</div></div></div>
+<div class="intro3d" id="intro3d" aria-label="Ouverture arc-en-ciel Céleste Market"><div class="intro-core"><div class="rainbow-stage"><div class="rainbow-ring"></div><img class="rainbow-mark" src="embleme-celeste.svg" alt="Emblème de l’Église du Christianisme Céleste"></div><div class="intro-name">CÉLESTE MARKET</div><div class="intro-tag">La boutique du Christianisme Céleste</div></div></div>
 <div id="app"></div>
 <script>window.addEventListener("DOMContentLoaded",()=>{const intro=document.getElementById("intro3d");if(!intro)return;const reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;window.setTimeout(()=>intro.classList.add("hide"),reduce?500:3200);window.setTimeout(()=>intro.remove(),reduce?1300:4100)});</script>
 <nav class="tabs" id="tabs" aria-label="Navigation"></nav>
