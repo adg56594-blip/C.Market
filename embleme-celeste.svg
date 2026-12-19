@@ -3,7 +3,10 @@
 <defs>
  <linearGradient id="iris" x2="1" y2="1"><stop stop-color="#8edcff"/><stop offset=".48" stop-color="#168bd0"/><stop offset="1" stop-color="#073e83"/></linearGradient>
  <linearGradient id="gold"><stop stop-color="#fff0a6"/><stop offset=".5" stop-color="#c99b35"/><stop offset="1" stop-color="#fff0a6"/></linearGradient>
- <filter id="glow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <path id="arc-red" d="M28 350 A228 228 0 0 1 484 350"/>
+ <path id="arc-yellow" d="M87 350 A169 169 0 0 1 425 350"/>
+ <path id="arc-green" d="M137 350 A119 119 0 0 1 375 350"/>
+ <path id="arc-blue" d="M180 350 A76 76 0 0 1 332 350"/>
 </defs>
 <path d="M28 350 A228 228 0 0 1 484 350 L425 350 A169 169 0 0 0 87 350Z" fill="#e31e2b"/>
 <path d="M87 350 A169 169 0 0 1 425 350 L375 350 A119 119 0 0 0 137 350Z" fill="#ffe21c"/>
@@ -11,23 +14,21 @@
 <path d="M180 350 A76 76 0 0 1 332 350 L300 350 A44 44 0 0 0 212 350Z" fill="#159bd7"/>
 <path d="M212 350 A44 44 0 0 1 300 350 L276 350 A20 20 0 0 0 236 350Z" fill="#65469a"/>
 <g font-family="Arial,sans-serif" font-weight="bold" text-anchor="middle">
- <text x="256" y="153" font-size="22" fill="#fff" letter-spacing="2">CELESTIAL CHURCH</text>
- <text x="256" y="208" font-size="20" fill="#161616" letter-spacing="1">EGLISE DU CHRISTIANISME CELESTE</text>
- <text x="256" y="259" font-size="17" fill="#fff" letter-spacing="2">JESUS CHRIST EST LE SEIGNEUR</text>
+ <text fill="#fff" font-size="20" letter-spacing="1.8"><textPath href="#arc-red" startOffset="50%">CELESTIAL CHURCH OF CHRIST</textPath></text>
+ <text fill="#171717" font-size="17" letter-spacing=".5"><textPath href="#arc-yellow" startOffset="50%">EGLISE DU CHRISTIANISME CELESTE</textPath></text>
+ <text fill="#fff" font-size="14" letter-spacing=".4"><textPath href="#arc-green" startOffset="50%">IJO MIMO TI KRISTI L'ORUN WA</textPath></text>
+ <text fill="#fff" font-size="13" letter-spacing=".2"><textPath href="#arc-blue" startOffset="50%">AGUN WIWE OLON TON</textPath></text>
 </g>
 <path d="M171 342 Q256 274 341 342 Q256 397 171 342Z" fill="#fff" stroke="#1b1b1b" stroke-width="8"/>
 <path d="M191 341 Q256 293 321 341 Q256 380 191 341Z" fill="url(#iris)" stroke="#0b1e35" stroke-width="4"/>
-<ellipse cx="256" cy="341" rx="18" ry="25" fill="#06172c"/>
-<circle cx="249" cy="330" r="7" fill="#fff"/>
+<ellipse cx="256" cy="341" rx="18" ry="25" fill="#06172c"/><circle cx="249" cy="330" r="7" fill="#fff"/>
 <path d="M184 326 Q256 268 328 326" fill="none" stroke="#171717" stroke-width="8" stroke-linecap="round"/>
-<g transform="translate(0 0)" stroke="#161616" stroke-linejoin="round">
+<g stroke="#161616" stroke-linejoin="round">
  <path d="M191 399 L194 378 Q205 361 224 374 L256 358 L288 374 Q307 361 318 378 L321 399 L309 411 L203 411Z" fill="#55545a" stroke-width="7"/>
  <path d="M193 397 Q256 414 319 397 L315 426 Q256 442 197 426Z" fill="url(#gold)" stroke-width="6"/>
  <path d="M205 388 L219 373 L232 389 L256 374 L280 389 L293 373 L307 388" fill="none" stroke="#d7c28d" stroke-width="7"/>
  <circle cx="256" cy="369" r="7" fill="#f7e4aa" stroke-width="3"/>
 </g>
-<g stroke="#111" stroke-width="15" stroke-linejoin="round" fill="#1556a8">
- <path d="M239 428 H273 V470 H315 V503 H273 V550 H239 V503 H197 V470 H239Z"/>
-</g>
+<g stroke="#111" stroke-width="15" stroke-linejoin="round" fill="#1556a8"><path d="M239 428 H273 V470 H315 V503 H273 V550 H239 V503 H197 V470 H239Z"/></g>
 <path d="M246 435 H266 V477 H308 V496 H266 V542 H246 V496 H204 V477 H246Z" fill="none" stroke="#f6e5b5" stroke-width="5"/>
 </svg>
