@@ -78,11 +78,17 @@ dialog::backdrop{background:rgba(5,15,30,.6)}@media(min-width:700px){dialog{marg
 .sp .panel h3{font-size:16px}.sp .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
 .sp select{padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--card)}
 
-/* Identité CÉLESTE MARKET */
-:root{--bg:#f7faff;--card:#fff;--surf:#edf4ff;--sky:#dceaff;--ink:#102b4e;--mut:#627895;--pri:#1768c5;--pri2:#0b3977;--line:#d5e2f3;--go:#1768c5;--go2:#0b3977;--mint:#e7f1ff}
+/* Identité CÉLESTE MARKET : bleu et blanc, boutons verts */
+:root{--bg:#f7faff;--card:#fff;--surf:#edf4ff;--sky:#dceaff;--ink:#102b4e;--mut:#627895;--pri:#1768c5;--pri2:#0b3977;--line:#d5e2f3;--go:#16a34a;--go2:#15803d;--mint:#dcfce7}
 body{background:var(--bg)}
-.btn{background:linear-gradient(135deg,#1768c5,#0b3977);box-shadow:0 8px 22px rgba(11,57,119,.14)}
-.btn:hover{background:#0b3977}
+:focus-visible{outline-color:var(--go)}
+.btn{background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:0 8px 22px rgba(21,128,61,.18)}
+.btn:hover{background:#15803d}
+.btn.alt{background:#fff;color:#15803d;border:1px solid #16a34a}
+.btn.alt:hover{background:#dcfce7}
+.chips button[aria-pressed=true]{background:#15803d;border-color:#15803d;color:#fff}
+.opts button[aria-pressed=true]{border:2px solid #16a34a;background:#dcfce7;color:#14532d}
+.tabs button[aria-current=true]{color:#15803d;font-weight:700}
 .hero{padding:30px 0 24px}
 .hero h1{letter-spacing:-.035em}
 .hero-art{min-height:260px;border-radius:24px;background:radial-gradient(circle at 50% 40%,#e7f3ff 0,#b8d8ff 32%,#1b5eaa 100%);display:grid;place-items:center;position:relative;overflow:hidden;box-shadow:0 22px 55px rgba(11,57,119,.18)}
