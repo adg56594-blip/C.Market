@@ -1,7 +1,8 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {initializeFirestore,collection,doc,getDoc,getDocs,setDoc,updateDoc,deleteDoc,query,where,orderBy,limit,serverTimestamp,Timestamp,writeBatch} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import {firebaseConfig,databaseId,WHATSAPP} from "./firebase-config.js";
+import {getMessaging,getToken} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";
+import {firebaseConfig,databaseId,WHATSAPP,FirebaseVapidKey} from "./firebase-config.js";
 
 /* ---------- utilitaires ---------- */
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -160,7 +161,7 @@ async function ordersView(){
  }
 }
 /* ================== ESPACE ADMIN ================== */
-const A={user:null,ready:false,isSuper:false,isAdmin:false,unlocked:false,tab:"dashboard",products:[],orders:[],invites:[],msg:"",edit:null,busy:false,link:"",confirmDel:null};
+const A={user:null,ready:false,isSuper:false,isAdmin:false,unlocked:false,tab:"dashboard",products:[],orders:[],invites:[],msg:"",edit:null,busy:false,link:"",confirmDel:null,pushEnabled:false};
 if(auth)onAuthStateChanged(auth,async u=>{A.user=u;A.ready=false;A.unlocked=false;if(view==="admin")render();if(u)await checkAdmin();A.ready=true;if(view==="admin")render()});
 else A.ready=true;
 async function checkAdmin(){
@@ -205,7 +206,7 @@ function adminView(){
   root.innerHTML=!v?`<div class="center"><div class="logo"><img src="embleme-celeste.svg" alt="Emblème céleste"></div><h2>Créer le coffre-fort</h2><p class="mut">Choisissez un code secret (6 caractères minimum). Il sera demandé à chaque ouverture de l’espace admin sur cet appareil.</p><label class="fld">Code secret administrateur<input id="c1" type="password" autocomplete="new-password"></label><label class="fld">Confirmer le code secret<input id="c2" type="password" autocomplete="new-password"></label>${msg}<button class="btn" data-a="vault">Activer le coffre-fort</button><button class="btn alt" data-a="logout">Se déconnecter</button></div>`
   :`<div class="center"><div class="logo"><img src="embleme-celeste.svg" alt="Emblème céleste"></div><h2>Espace verrouillé</h2><label class="fld">Code secret<input id="c1" type="password" autocomplete="current-password"></label>${msg}<button class="btn" data-a="unlock">Déverrouiller</button><button class="btn alt" data-a="logout">Se déconnecter</button></div>`;return}
  const tb=[["dashboard","Tableau de bord"],["orders","Nouvelles commandes"],["follow","Suivi"],["history","Historique"],["prod","Produits"],...(A.isSuper?[["inv","Invitations"]]:[])];
- root.innerHTML=who+`<button class="btn alt sm" data-a="lock">Verrouiller</button><button class="btn alt sm" data-a="logout">Déconnexion</button></div><div class="wrap"><div class="chips">${tb.map(t=>`<button data-a="atab" data-v="${t[0]}" aria-pressed="${A.tab===t[0]}">${t[1]}</button>`).join("")}<button data-a="cur" aria-label="Changer de devise">Devise : ${cur==="FCFA"?"FCFA":"EUR"}</button></div>${msg}<div id="ab"></div></div>`;
+ root.innerHTML=who+`<button class="btn alt sm" data-a="notifications">${A.pushEnabled?"Notifications activées":"Activer les notifications"}</button><button class="btn alt sm" data-a="lock">Verrouiller</button><button class="btn alt sm" data-a="logout">Déconnexion</button></div><div class="wrap"><div class="chips">${tb.map(t=>`<button data-a="atab" data-v="${t[0]}" aria-pressed="${A.tab===t[0]}">${t[1]}</button>`).join("")}<button data-a="cur" aria-label="Changer de devise">Devise : ${cur==="FCFA"?"FCFA":"EUR"}</button></div>${msg}<div id="ab"></div></div>`;
  if(A.tab==="prod")prodTab();else if(["dashboard","orders","follow","history"].includes(A.tab))ordTab();else invTab()}
 async function prodTab(){
  const b=$("#ab");b.innerHTML=`<button class="btn" data-a="newp">+ Ajouter un article</button><p class="mut" id="pl">Chargement…</p>`;
@@ -246,6 +247,19 @@ async function saveP(id){
   $("#df").close();A.msg="";loadCatalog();prodTab()}catch(e){err("Enregistrement refusé : "+(e.code||e.message))}}
 async function patchP(id,f){try{await updateDoc(doc(db,"products",id),{...f,updatedAt:serverTimestamp()});loadCatalog();prodTab()}catch(e){A.msg="Action refusée.";render()}}
 
+async function enableAdminNotifications(){
+ if(!("Notification" in window)||!("serviceWorker" in navigator)||!("PushManager" in window)){A.msg="Les notifications ne sont pas prises en charge par ce navigateur.";render();return}
+ if(!FirebaseVapidKey||FirebaseVapidKey.includes("REMPLACER")){A.msg="La clé VAPID publique doit d’abord être configurée dans firebase-config.js.";render();return}
+ try{
+  const permission=await Notification.requestPermission();if(permission!=="granted"){A.msg="Autorisez les notifications dans les paramètres du navigateur.";render();return}
+  const reg=await navigator.serviceWorker.register("./firebase-messaging-sw.js");
+  const messaging=getMessaging();const token=await getToken(messaging,{vapidKey:FirebaseVapidKey,serviceWorkerRegistration:reg});
+  if(!token)throw new Error("token-empty");
+  const tokenId=await sha(token);
+  await setDoc(doc(db,"admin_push_tokens",tokenId),{uid:A.user.uid,token,enabled:true,updatedAt:serverTimestamp(),userAgent:navigator.userAgent.slice(0,180)},{merge:true});
+  A.pushEnabled=true;A.msg="Notifications activées sur cet appareil. Vous recevrez les alertes lorsque le service d’envoi sera configuré.";render();
+ }catch(e){A.msg="Activation impossible : "+(e.code||e.message||"vérifiez la configuration Firebase et les règles Firestore.");render()}
+}
 async function loadAdminOrders(){
  try{const s=await getDocs(query(collection(db,"store_orders"),orderBy("createdAt","desc"),limit(500)));A.orders=s.docs.map(d=>({id:d.id,...d.data()}));return true}
  catch{A.orders=[];return false}
@@ -338,6 +352,7 @@ document.addEventListener("click",async e=>{
  else if(a==="checkout"){done=null;checkout()}else if(a==="send")send();
  else if(a==="install"){if(deferred){deferred.prompt();await deferred.userChoice.catch(()=>{});deferred=null;render()}}
  else if(a==="login")login();
+ else if(a==="notifications")await enableAdminNotifications();
  else if(a==="logout"){await signOut(auth);A.unlocked=false}
  else if(a==="lock"){A.unlocked=false;render()}
  else if(a==="vault"){A.msg=await setVault($("#c1").value,$("#c2").value);render()}
