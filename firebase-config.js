@@ -11,3 +11,5 @@ export const firebaseConfig = {
 export const databaseId = "ai-studio-android-maisonso-6054a0c1-8c53-4284-867d-c58a6ce65920";
 // Numéro WhatsApp de la boutique
 export const WHATSAPP = "22998184759";
+// Clé VAPID publique Firebase Cloud Messaging (à remplacer après génération dans Firebase Console).
+export const FirebaseVapidKey = "REMPLACER_PAR_LA_CLE_VAPID_PUBLIQUE";
