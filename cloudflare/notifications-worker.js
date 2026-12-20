@@ -5,10 +5,10 @@
  * Binding KV requis : NOTIFIED_ORDERS.
  */
 const b64url = (value) => btoa(String.fromCharCode(...new Uint8Array(value)))
-  .replace(/=/g,"").replace(/\\+/g,"-").replace(/\\//g,"_");
+  .replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");
 const enc = (value) => new TextEncoder().encode(value);
 function pemBytes(pem) {
-  return Uint8Array.from(atob(pem.replace(/-----[^-]+-----/g,"").replace(/\\s/g,"")), c=>c.charCodeAt(0));
+  return Uint8Array.from(atob(pem.replace(/-----[^-]+-----/g,"").replace(/\s/g,"")), c=>c.charCodeAt(0));
 }
 async function googleAccessToken(sa) {
   const now=Math.floor(Date.now()/1000);
