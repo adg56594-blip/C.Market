@@ -252,7 +252,7 @@ async function enableAdminNotifications(){
  if(!FirebaseVapidKey||FirebaseVapidKey.includes("REMPLACER")){A.msg="La clé VAPID publique doit d’abord être configurée dans firebase-config.js.";render();return}
  try{
   const permission=await Notification.requestPermission();if(permission!=="granted"){A.msg="Autorisez les notifications dans les paramètres du navigateur.";render();return}
-  const reg=await navigator.serviceWorker.register("./firebase-messaging-sw.js");
+  const reg=await navigator.serviceWorker.getRegistration()||await navigator.serviceWorker.register("./sw.js");
   const messaging=getMessaging();const token=await getToken(messaging,{vapidKey:FirebaseVapidKey,serviceWorkerRegistration:reg});
   if(!token)throw new Error("token-empty");
   const tokenId=await sha(token);
