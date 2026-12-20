@@ -194,6 +194,35 @@ service cloud.firestore {
       allow delete: if superAdmin();
     }
 
+    // Jetons FCM des appareils administrateurs : chaque admin ne gère que ses propres appareils.
+    match /admin_push_tokens/{tokenHash} {
+      allow get, list: if admin() && resource.data.uid == request.auth.uid;
+      allow create: if admin()
+        && request.resource.data.keys().hasOnly(['uid','token','enabled','updatedAt','userAgent'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.token is string
+        && request.resource.data.token.size() >= 40
+        && request.resource.data.token.size() <= 4096
+        && request.resource.data.enabled == true
+        && request.resource.data.updatedAt is timestamp
+        && request.resource.data.updatedAt <= request.time
+        && request.resource.data.userAgent is string
+        && request.resource.data.userAgent.size() <= 180;
+      allow update: if admin()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['token','enabled','updatedAt','userAgent'])
+        && request.resource.data.token is string
+        && request.resource.data.token.size() >= 40
+        && request.resource.data.token.size() <= 4096
+        && request.resource.data.enabled is bool
+        && request.resource.data.updatedAt is timestamp
+        && request.resource.data.updatedAt <= request.time
+        && request.resource.data.userAgent is string
+        && request.resource.data.userAgent.size() <= 180;
+      allow delete: if admin() && resource.data.uid == request.auth.uid;
+    }
+
     // Catalogue : les visiteurs lisent uniquement les produits actifs.
     match /products/{productId} {
       allow get: if validDocId(productId) && (resource.data.active == true || admin());
