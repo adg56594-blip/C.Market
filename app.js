@@ -2,7 +2,7 @@ import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase
 import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {initializeFirestore,collection,doc,getDoc,getDocs,setDoc,updateDoc,deleteDoc,query,where,orderBy,limit,serverTimestamp,Timestamp,writeBatch} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {getMessaging,getToken} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";
-import {firebaseConfig,databaseId,WHATSAPP,FirebaseVapidKey} from "./firebase-config.js";
+import {firebaseConfig,databaseId,WHATSAPP,FirebaseVapidKey,NotificationWorkerUrl} from "./firebase-config.js";
 
 /* ---------- utilitaires ---------- */
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -118,7 +118,7 @@ async function send(){
  rec.orderId=rec.id;
  const waUrl=`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`;
  const waWindow=window.open("about:blank","_blank");
- try{await saveOrder(rec,lines,t,client,tel,adr,note,pay,msg,promo,paymentPlan,requestedInitialPaymentEur)}
+ try{await saveOrder(rec,lines,t,client,tel,adr,note,pay,msg,promo,paymentPlan,requestedInitialPaymentEur);if(NotificationWorkerUrl&&!NotificationWorkerUrl.includes("REMPLACER"))fetch(NotificationWorkerUrl,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({orderId:rec.id})}).catch(e=>console.warn("Notification admin non envoyée",e))}
  catch(e){
   if(waWindow)waWindow.close();
   console.warn("Commande non enregistrée",e);
