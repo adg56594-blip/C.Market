@@ -407,7 +407,10 @@ service cloud.firestore {
             ].transactionId is string
             && request.resource.data.paymentHistory[
               request.resource.data.paymentHistory.size() - 1
-            ].transactionId.matches('^[A-Za-z0-9._-]{4,64}
+            ].transactionId.matches('^[A-Za-z0-9._-]{4,64}$')
+            && request.resource.data.paymentHistory[
+              request.resource.data.paymentHistory.size() - 1
+            ].network in ['MTN MoMo', 'Moov Money', 'Celtiis Cash']
           )
         );
 
@@ -487,185 +490,10 @@ service cloud.firestore {
             ].transactionId is string
             && request.resource.data.paymentHistory[
               request.resource.data.paymentHistory.size() - 1
-            ].transactionId.matches('^[A-Za-z0-9._-]{4,64}
-          )
-        );
-
-      allow delete: if admin();
-    }
-  }
-})
+            ].transactionId.matches('^[A-Za-z0-9._-]{4,64}$')
             && request.resource.data.paymentHistory[
               request.resource.data.paymentHistory.size() - 1
             ].network in ['MTN MoMo', 'Moov Money', 'Celtiis Cash']
-          )
-        );
-
-      allow delete: if admin() && validDocId(orderId);
-    }
-
-    // Suivi accessible uniquement par l'identifiant secret de 32 caractères.
-    // Aucune coordonnée client, adresse ou ligne de commande n'est publiée ici.
-    match /order_statuses/{trackingId} {
-      allow get: if validTrackingId(trackingId);
-      allow list: if false;
-
-      allow create: if validTrackingId(trackingId)
-        && request.resource.data.keys().hasAll([
-          'orderRef', 'status', 'paymentPlan', 'totalEur',
-          'paidAmountEur', 'balanceEur', 'paymentStatus',
-          'paymentHistory', 'createdAt', 'updatedAt'
-        ])
-        && request.resource.data.keys().hasOnly([
-          'orderRef', 'status', 'paymentPlan', 'totalEur',
-          'paidAmountEur', 'balanceEur', 'paymentStatus',
-          'paymentHistory', 'createdAt', 'updatedAt'
-        ])
-        && request.resource.data.orderRef is string
-        && request.resource.data.orderRef.size() >= 4
-        && request.resource.data.orderRef.size() <= 20
-        && request.resource.data.status == 'EN_ATTENTE_ADMIN'
-        && request.resource.data.paymentPlan in ['FULL', 'INSTALLMENTS']
-        && request.resource.data.totalEur is number
-        && request.resource.data.totalEur > 0
-        && request.resource.data.paidAmountEur == 0
-        && request.resource.data.balanceEur == request.resource.data.totalEur
-        && request.resource.data.paymentStatus == 'UNPAID'
-        && request.resource.data.paymentHistory is list
-        && request.resource.data.paymentHistory.size() == 0
-        && request.resource.data.createdAt is timestamp
-        && request.resource.data.updatedAt is timestamp
-        && request.resource.data.createdAt <= request.time
-        && request.resource.data.updatedAt <= request.time;
-
-      allow update: if admin()
-        && request.resource.data.updatedAt is timestamp
-        && request.resource.data.updatedAt <= request.time
-        && (
-          (
-            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-              'status', 'updatedAt'
-            ])
-            && request.resource.data.status in [
-              'EN_ATTENTE_ADMIN', 'CONFIRMEE', 'RECU_EMIS',
-              'EN_LIVRAISON', 'LIVREE', 'EXPEDIEE'
-            ]
-          )
-          ||
-          (
-            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-              'paidAmountEur', 'balanceEur',
-              'paymentStatus', 'paymentHistory', 'updatedAt'
-            ])
-            && validPaymentState(request.resource.data)
-            && request.resource.data.paymentHistory is list
-            && request.resource.data.paymentHistory.size()
-              == resource.data.paymentHistory.size() + 1
-            && request.resource.data.paymentHistory[
-              request.resource.data.paymentHistory.size() - 1
-            ].amountEur is number
-            && request.resource.data.paymentHistory[
-              request.resource.data.paymentHistory.size() - 1
-            ].amountEur > 0
-            && request.resource.data.paymentHistory[
-              request.resource.data.paymentHistory.size() - 1
-            ].keys().hasOnly([
-              'amountEur', 'dateLabel', 'amountFormatted'
-            ])
-          )
-        );
-
-      allow delete: if admin();
-    }
-  }
-})
-            && request.resource.data.paymentHistory[
-              request.resource.data.paymentHistory.size() - 1
-            ].network in ['MTN MoMo', 'Moov Money', 'Celtiis Cash']
-          )
-        );
-
-      allow delete: if admin();
-    }
-  }
-})
-            && request.resource.data.paymentHistory[
-              request.resource.data.paymentHistory.size() - 1
-            ].network in ['MTN MoMo', 'Moov Money', 'Celtiis Cash']
-          )
-        );
-
-      allow delete: if admin() && validDocId(orderId);
-    }
-
-    // Suivi accessible uniquement par l'identifiant secret de 32 caractères.
-    // Aucune coordonnée client, adresse ou ligne de commande n'est publiée ici.
-    match /order_statuses/{trackingId} {
-      allow get: if validTrackingId(trackingId);
-      allow list: if false;
-
-      allow create: if validTrackingId(trackingId)
-        && request.resource.data.keys().hasAll([
-          'orderRef', 'status', 'paymentPlan', 'totalEur',
-          'paidAmountEur', 'balanceEur', 'paymentStatus',
-          'paymentHistory', 'createdAt', 'updatedAt'
-        ])
-        && request.resource.data.keys().hasOnly([
-          'orderRef', 'status', 'paymentPlan', 'totalEur',
-          'paidAmountEur', 'balanceEur', 'paymentStatus',
-          'paymentHistory', 'createdAt', 'updatedAt'
-        ])
-        && request.resource.data.orderRef is string
-        && request.resource.data.orderRef.size() >= 4
-        && request.resource.data.orderRef.size() <= 20
-        && request.resource.data.status == 'EN_ATTENTE_ADMIN'
-        && request.resource.data.paymentPlan in ['FULL', 'INSTALLMENTS']
-        && request.resource.data.totalEur is number
-        && request.resource.data.totalEur > 0
-        && request.resource.data.paidAmountEur == 0
-        && request.resource.data.balanceEur == request.resource.data.totalEur
-        && request.resource.data.paymentStatus == 'UNPAID'
-        && request.resource.data.paymentHistory is list
-        && request.resource.data.paymentHistory.size() == 0
-        && request.resource.data.createdAt is timestamp
-        && request.resource.data.updatedAt is timestamp
-        && request.resource.data.createdAt <= request.time
-        && request.resource.data.updatedAt <= request.time;
-
-      allow update: if admin()
-        && request.resource.data.updatedAt is timestamp
-        && request.resource.data.updatedAt <= request.time
-        && (
-          (
-            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-              'status', 'updatedAt'
-            ])
-            && request.resource.data.status in [
-              'EN_ATTENTE_ADMIN', 'CONFIRMEE', 'RECU_EMIS',
-              'EN_LIVRAISON', 'LIVREE', 'EXPEDIEE'
-            ]
-          )
-          ||
-          (
-            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-              'paidAmountEur', 'balanceEur',
-              'paymentStatus', 'paymentHistory', 'updatedAt'
-            ])
-            && validPaymentState(request.resource.data)
-            && request.resource.data.paymentHistory is list
-            && request.resource.data.paymentHistory.size()
-              == resource.data.paymentHistory.size() + 1
-            && request.resource.data.paymentHistory[
-              request.resource.data.paymentHistory.size() - 1
-            ].amountEur is number
-            && request.resource.data.paymentHistory[
-              request.resource.data.paymentHistory.size() - 1
-            ].amountEur > 0
-            && request.resource.data.paymentHistory[
-              request.resource.data.paymentHistory.size() - 1
-            ].keys().hasOnly([
-              'amountEur', 'dateLabel', 'amountFormatted'
-            ])
           )
         );
 
