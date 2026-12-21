@@ -402,6 +402,15 @@ service cloud.firestore {
             && request.resource.data.paymentHistory[
               request.resource.data.paymentHistory.size() - 1
             ].recordedBy == request.auth.uid
+            && request.resource.data.paymentHistory[
+              request.resource.data.paymentHistory.size() - 1
+            ].transactionId is string
+            && request.resource.data.paymentHistory[
+              request.resource.data.paymentHistory.size() - 1
+            ].transactionId.matches('^[A-Za-z0-9._-]{4,64}$')
+            && request.resource.data.paymentHistory[
+              request.resource.data.paymentHistory.size() - 1
+            ].network in ['MTN MoMo', 'Moov Money', 'Celtiis Cash']
           )
         );
 
@@ -474,8 +483,17 @@ service cloud.firestore {
             && request.resource.data.paymentHistory[
               request.resource.data.paymentHistory.size() - 1
             ].keys().hasOnly([
-              'amountEur', 'dateLabel', 'amountFormatted'
+              'amountEur', 'dateLabel', 'amountFormatted', 'transactionId', 'network'
             ])
+            && request.resource.data.paymentHistory[
+              request.resource.data.paymentHistory.size() - 1
+            ].transactionId is string
+            && request.resource.data.paymentHistory[
+              request.resource.data.paymentHistory.size() - 1
+            ].transactionId.matches('^[A-Za-z0-9._-]{4,64}$')
+            && request.resource.data.paymentHistory[
+              request.resource.data.paymentHistory.size() - 1
+            ].network in ['MTN MoMo', 'Moov Money', 'Celtiis Cash']
           )
         );
 
