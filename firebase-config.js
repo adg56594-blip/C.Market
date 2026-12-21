@@ -11,7 +11,7 @@ export const firebaseConfig = {
 export const databaseId = "ai-studio-android-maisonso-6054a0c1-8c53-4284-867d-c58a6ce65920";
 // Numéro WhatsApp de la boutique
 export const WHATSAPP = "22998184759";
-// Clé VAPID publique Firebase Cloud Messaging (à remplacer après génération dans Firebase Console).
-export const FirebaseVapidKey = "REMPLACER_PAR_LA_CLE_VAPID_PUBLIQUE";
-// URL HTTPS du Cloudflare Worker après déploiement.
-export const NotificationWorkerUrl = "REMPLACER_PAR_URL_WORKER";
+// Clé VAPID publique Firebase Cloud Messaging.
+export const FirebaseVapidKey = "BA383ddJf2fowOBXDtjIQlNUZyyHP8BD40XVXTdF-U_o5WSvqjN_nb55nI3HBrspokUOx-ZAkKQfCfbChQLqoZw";
+// URL HTTPS du Cloudflare Worker de notifications.
+export const NotificationWorkerUrl = "https://celeste-market-notifications.adg56594.workers.dev";
