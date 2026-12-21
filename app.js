@@ -156,7 +156,7 @@ async function ordersView(){
    if(!box)continue;
    if(typeof d.totalEur!=="number"){box.textContent="Le suivi détaillé des paiements est disponible pour les commandes créées après la mise à jour.";continue}
    const total=Number(d.totalEur)||0,paid=Number(d.paidAmountEur)||0,balance=Math.max(0,Number(d.balanceEur??(total-paid))),pct=total?Math.min(100,paid/total*100):0;
-   box.innerHTML=`<p><b>Mode :</b> ${d.paymentPlan==="INSTALLMENTS"?"Paiement par tranches":"Paiement intégral"}</p><p><b>Déjà payé :</b> ${F(paid)} · <b>Reste :</b> ${F(balance)}</p><div style="height:9px;background:var(--surf);border-radius:99px;overflow:hidden"><div style="height:9px;width:${pct}%;background:var(--go)"></div></div><small>${pct.toFixed(0)} % réglé · ${d.paymentStatus==="PAID"?"Paiement terminé":d.paymentStatus==="PARTIAL"?"Paiement partiel":"En attente de confirmation des versements"}</small>${(d.paymentHistory||[]).length?`<p><b>Historique des versements</b></p>${d.paymentHistory.map(p=>`<p class="mut">• ${esc(p.dateLabel||"Date non précisée")} : ${esc(p.amountFormatted||F(p.amountEur||0))}</p>`).join("")}`:""}`;
+   box.innerHTML=`<p><b>Mode :</b> ${d.paymentPlan==="INSTALLMENTS"?"Paiement par tranches":"Paiement intégral"}</p><p><b>Déjà payé :</b> ${F(paid)} · <b>Reste :</b> ${F(balance)}</p><div style="height:9px;background:var(--surf);border-radius:99px;overflow:hidden"><div style="height:9px;width:${pct}%;background:var(--go)"></div></div><small>${pct.toFixed(0)} % réglé · ${d.paymentStatus==="PAID"?"Paiement terminé":d.paymentStatus==="PARTIAL"?"Paiement partiel":"En attente de confirmation des versements"}</small>${(d.paymentHistory||[]).length?`<p><b>Historique des versements</b></p>${d.paymentHistory.map(p=>`<p class="mut">• ${esc(p.dateLabel||"Date non précisée")} : ${esc(p.amountFormatted||F(p.amountEur||0))} · ${esc(p.network||"Réseau non précisé")} · ID : ${esc(p.transactionId||"Ancien versement")}</p>`).join("")}`:""}`;
   }catch{if(box)box.textContent="Impossible de charger le suivi. Réessayez plus tard."}
  }
 }
@@ -268,7 +268,7 @@ const orderBalance=o=>Math.max(0,(Number(o.totalEur)||0)-(Number(o.paidAmountEur
 const orderPercent=o=>{const total=Number(o.totalEur)||0;return total>0?Math.min(100,Math.round((Number(o.paidAmountEur)||0)/total*100)):0};
 function orderCard(o,mode){
  const history=Array.isArray(o.paymentHistory)?o.paymentHistory:[];
- const timeline=history.length?history.map((p,i)=>`<div class="pay-step"><span class="pay-dot">${i+1}</span><div><b>Versement de ${esc(p.amountFormatted||F(Number(p.amountEur)||0))}</b><small>${esc(p.dateLabel||"Date non précisée")}</small></div></div>`).join(""):'<p class="mut">Aucun versement enregistré pour le moment.</p>';
+ const timeline=history.length?history.map((p,i)=>`<div class="pay-step"><span class="pay-dot">${i+1}</span><div><b>Versement de ${esc(p.amountFormatted||F(Number(p.amountEur)||0))}</b><small>${esc(p.dateLabel||"Date non précisée")} · ${esc(p.network||"Réseau non précisé")} · ID : ${esc(p.transactionId||"Ancien versement")}</small></div></div>`).join(""):'<p class="mut">Aucun versement enregistré pour le moment.</p>';
  const balance=orderBalance(o),percent=orderPercent(o),status=o.status||"EN_ATTENTE_ADMIN";
  return `<article class="ord order-card" data-order-search="${esc((o.customerName+" "+o.customerPhone+" "+o.orderRef).toLowerCase())}">
   <div class="order-head"><div><span class="order-ref">${esc(o.orderRef)}</span><span class="order-date">${esc(o.dateLabel)}</span></div><span class="order-status status-${esc(status.toLowerCase())}">${esc(ST[status]||status)}</span></div>
@@ -277,7 +277,7 @@ function orderCard(o,mode){
   <div class="order-facts"><span>Mode : <b>${o.paymentPlan==="INSTALLMENTS"?"Paiement échelonné":"Paiement intégral"}</b></span><span>Premier versement demandé : <b>${F(Number(o.requestedInitialPaymentEur)||0)}</b></span></div>
   <div class="payment-summary"><div class="payment-numbers"><span>Déjà payé <b>${F(Number(o.paidAmountEur)||0)}</b></span><span>Reste à payer <b>${F(balance)}</b></span></div><div class="progress-track"><span style="width:${percent}%"></span></div><small>${percent}% réglé</small></div>
   <details class="payment-details"><summary>Voir l’échéancier et l’historique des versements (${history.length})</summary><div class="payment-timeline">${timeline}</div></details>
-  ${balance>0?`<label class="fld">Nouveau versement reçu (FCFA)<input id="payment-amount-${esc(o.id)}" type="number" min="100" step="100" inputmode="numeric" placeholder="Montant réellement reçu"></label><button class="btn alt sm" data-a="addpayment" data-id="${esc(o.id)}">Enregistrer le versement</button>`:'<p class="ok payment-paid">Paiement intégral terminé</p>'}
+  ${balance>0?`<label class="fld">Réseau de paiement<select id="payment-network-${esc(o.id)}"><option value="">Choisir le réseau</option><option value="MTN MoMo">MTN MoMo</option><option value="Moov Money">Moov Money</option><option value="Celtiis Cash">Celtiis Cash</option></select></label><label class="fld">ID de transaction<input id="payment-txid-${esc(o.id)}" type="text" maxlength="64" placeholder="ID reçu par le réseau"></label><label class="fld">Montant reçu (FCFA)<input id="payment-amount-${esc(o.id)}" type="number" min="100" step="100" inputmode="numeric" placeholder="Montant réellement reçu"></label><button class="btn alt sm" data-a="addpayment" data-id="${esc(o.id)}">Enregistrer le versement</button>`:'<p class="ok payment-paid">Paiement intégral terminé</p>'}
   <label class="fld">Étape de la commande<select data-a="status" data-id="${esc(o.id)}">${Object.entries(ST).map(([k,t])=>`<option value="${k}" ${status===k?"selected":""}>${t}</option>`).join("")}</select></label>
   <div class="stack">${mode==="pending"?`<button class="btn sm" data-a="validate" data-id="${esc(o.id)}">Valider la commande →</button>`:""}<button class="btn alt sm" data-a="receipt" data-id="${esc(o.id)}">Envoyer le reçu WhatsApp</button><button class="btn alt sm" data-a="print" data-id="${esc(o.id)}">Imprimer le reçu</button></div>
  </article>`
@@ -302,16 +302,21 @@ async function ordTab(){
  const filter=$("#orderFilter");if(filter)filter.addEventListener("input",()=>{const q=filter.value.toLowerCase().trim();$$("[data-order-search]").forEach(el=>el.hidden=!el.dataset.orderSearch.includes(q))});
 }
 async function recordPayment(id){
- const o=A.orders.find(x=>x.id===id),input=$("#payment-amount-"+id),fcfa=Math.floor(Number(input?.value||0)/100)*100;
- if(!o||!Number.isFinite(fcfa)||fcfa<100){A.msg="Indiquez un versement reçu d’au moins 100 FCFA.";render();return}
+ const o=A.orders.find(x=>x.id===id),input=$("#payment-amount-"+id),network=$("#payment-network-"+id)?.value||"",transactionId=$("#payment-txid-"+id)?.value.trim()||"",fcfa=Math.floor(Number(input?.value||0)/100)*100;
+ if(!o){A.msg="Commande introuvable.";render();return}
+ if(!["MTN MoMo","Moov Money","Celtiis Cash"].includes(network)){A.msg="Choisissez le réseau utilisé pour le versement.";render();return}
+ if(!/^[A-Za-z0-9._-]{4,64}$/.test(transactionId)){A.msg="Saisissez un ID de transaction valide (4 à 64 caractères).";render();return}
+ const duplicate=A.orders.some(order=>(order.paymentHistory||[]).some(p=>String(p.transactionId||"").toLowerCase()===transactionId.toLowerCase()));
+ if(duplicate){A.msg="Cet ID de transaction existe déjà dans l’historique des commandes.";render();return}
+ if(!Number.isFinite(fcfa)||fcfa<100){A.msg="Indiquez un versement reçu d’au moins 100 FCFA.";render();return}
  const amountEur=fcfa/R,total=Number(o.totalEur)||0,paid=Number(o.paidAmountEur)||0,balance=Math.max(0,total-paid);
  if(amountEur>balance+0.000001){A.msg="Le versement dépasse le solde restant.";render();return}
- const nextPaid=Math.min(total,paid+amountEur),nextBalance=Math.max(0,total-nextPaid),paymentStatus=nextPaid>=total-0.000001?"PAID":"PARTIAL",history=[...(o.paymentHistory||[]),{amountEur,dateLabel:new Date().toLocaleString("fr-FR"),recordedBy:A.user.uid,amountFormatted:F(amountEur)}];
+ const nextPaid=Math.min(total,paid+amountEur),nextBalance=Math.max(0,total-nextPaid),paymentStatus=nextPaid>=total-0.000001?"PAID":"PARTIAL",entry={amountEur,dateLabel:new Date().toLocaleString("fr-FR"),recordedBy:A.user.uid,amountFormatted:F(amountEur),transactionId,network},history=[...(o.paymentHistory||[]),entry];
  try{
   const batch=writeBatch(db),now=serverTimestamp();
   batch.update(doc(db,"store_orders",id),{paidAmountEur:nextPaid,balanceEur:nextBalance,paymentStatus,paymentHistory:history,updatedAt:now});
-  if(o.trackingId)batch.update(doc(db,"order_statuses",o.trackingId),{paidAmountEur:nextPaid,balanceEur:nextBalance,paymentStatus,paymentHistory:history.map(p=>({amountEur:p.amountEur,dateLabel:p.dateLabel,amountFormatted:p.amountFormatted})),updatedAt:now});
-  await batch.commit();A.msg="Versement enregistré.";await ordTab()
+  if(o.trackingId)batch.update(doc(db,"order_statuses",o.trackingId),{paidAmountEur:nextPaid,balanceEur:nextBalance,paymentStatus,paymentHistory:history.map(p=>({amountEur:p.amountEur,dateLabel:p.dateLabel,amountFormatted:p.amountFormatted,transactionId:p.transactionId||"",network:p.network||""})),updatedAt:now});
+  await batch.commit();A.msg="Versement enregistré avec son ID de transaction.";await ordTab()
  }catch(e){A.msg="Enregistrement du versement refusé : "+(e.code||"vérifiez les règles Firestore.");render()}
 }
 async function setStatus(id,status,issue){
