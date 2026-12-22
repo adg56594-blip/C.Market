@@ -484,7 +484,32 @@ service cloud.firestore {
         && settingId == 'delivery'
         && request.resource.data.keys().hasOnly(['zones', 'updatedAt', 'updatedBy'])
         && request.resource.data.zones is map
+        && request.resource.data.zones.keys().hasAll(['COTONOU', 'CALAVI', 'PORTO_NOVO', 'OTHER'])
         && request.resource.data.zones.keys().hasOnly(['COTONOU', 'CALAVI', 'PORTO_NOVO', 'OTHER'])
+        && request.resource.data.zones.COTONOU.feeFcfa is int
+        && request.resource.data.zones.COTONOU.feeFcfa >= 0
+        && request.resource.data.zones.COTONOU.feeFcfa <= 500000
+        && request.resource.data.zones.COTONOU.eta is string
+        && request.resource.data.zones.COTONOU.eta.size() >= 2
+        && request.resource.data.zones.COTONOU.eta.size() <= 100
+        && request.resource.data.zones.CALAVI.feeFcfa is int
+        && request.resource.data.zones.CALAVI.feeFcfa >= 0
+        && request.resource.data.zones.CALAVI.feeFcfa <= 500000
+        && request.resource.data.zones.CALAVI.eta is string
+        && request.resource.data.zones.CALAVI.eta.size() >= 2
+        && request.resource.data.zones.CALAVI.eta.size() <= 100
+        && request.resource.data.zones.PORTO_NOVO.feeFcfa is int
+        && request.resource.data.zones.PORTO_NOVO.feeFcfa >= 0
+        && request.resource.data.zones.PORTO_NOVO.feeFcfa <= 500000
+        && request.resource.data.zones.PORTO_NOVO.eta is string
+        && request.resource.data.zones.PORTO_NOVO.eta.size() >= 2
+        && request.resource.data.zones.PORTO_NOVO.eta.size() <= 100
+        && request.resource.data.zones.OTHER.feeFcfa is int
+        && request.resource.data.zones.OTHER.feeFcfa >= 0
+        && request.resource.data.zones.OTHER.feeFcfa <= 500000
+        && request.resource.data.zones.OTHER.eta is string
+        && request.resource.data.zones.OTHER.eta.size() >= 2
+        && request.resource.data.zones.OTHER.eta.size() <= 100
         && request.resource.data.updatedAt is timestamp
         && request.resource.data.updatedAt <= request.time
         && request.resource.data.updatedBy == request.auth.uid;
@@ -524,6 +549,8 @@ service cloud.firestore {
         && request.resource.data.updatedAt is timestamp
         && request.resource.data.createdAt <= request.time
         && request.resource.data.updatedAt <= request.time
+        && (!('deliveryZone' in request.resource.data) || request.resource.data.deliveryZone in ['COTONOU','CALAVI','PORTO_NOVO','OTHER'])
+        && (!('deliveryEta' in request.resource.data) || (request.resource.data.deliveryEta is string && request.resource.data.deliveryEta.size() <= 100))
         && (!('productIds' in request.resource.data)
           || (request.resource.data.productIds is list
             && request.resource.data.productIds.size() >= 1
