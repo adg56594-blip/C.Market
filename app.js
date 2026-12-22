@@ -378,7 +378,7 @@ async function mkInv(){
 document.addEventListener("click",async e=>{
  const el=e.target.closest("[data-a]");if(!el||el.tagName==="SELECT")return;
  const a=el.dataset.a,id=el.dataset.id,i=+el.dataset.i,v=el.dataset.v;
- if(a==="go"){view=v;if(v!=="admin"&&location.hash==="#admin")history.replaceState(null,"",location.pathname+location.search);if(v!=="admin")A.msg="";render();window.scrollTo(0,0)}
+ if(a==="go"){view=v;if(v==="admin"){sessionStorage.setItem("cm_admin_view","1");if(location.hash!=="#admin")history.replaceState(null,"",location.pathname+location.search+"#admin")}else{sessionStorage.removeItem("cm_admin_view");if(location.hash==="#admin")history.replaceState(null,"",location.pathname+location.search);A.msg=""}render();window.scrollTo(0,0)}
  else if(a==="page"){infoPage=v;view="info";render();window.scrollTo(0,0)}
  else if(a==="open")openProd(id);
  else if(a==="photo"){sel.imageIndex=i;drawProd();loadProductReviews(sel.id)}
@@ -433,6 +433,6 @@ if(inv&&/^[A-Za-z0-9_-]{32,128}$/.test(inv)){sessionStorage.setItem("cm_invite",
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;if(view!=="admin")render()});
 window.addEventListener("appinstalled",()=>{deferred=null;render()});
 if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
-if(location.hash==="#admin")view="admin";else if(new URLSearchParams(location.search).has("suivi"))view="orders";
-window.addEventListener("hashchange",()=>{if(location.hash==="#admin"){view="admin";render()}});
+if(location.hash==="#admin"||sessionStorage.getItem("cm_admin_view")==="1")view="admin";else if(new URLSearchParams(location.search).has("suivi"))view="orders";
+window.addEventListener("hashchange",()=>{if(location.hash==="#admin"){sessionStorage.setItem("cm_admin_view","1");view="admin";render()}else if(view==="admin"){sessionStorage.removeItem("cm_admin_view");view="shop";render()}});
 render();loadCatalog().then(()=>{const shared=new URLSearchParams(location.search).get("produit");if(shared&&prod(shared))openProd(shared)});loadDeliverySettings();
