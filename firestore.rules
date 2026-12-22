@@ -240,7 +240,7 @@ service cloud.firestore {
           'name', 'subtitle', 'category', 'priceEur', 'originalPriceEur',
           'badge', 'fabric', 'description', 'careNote', 'sizes',
           'colorNames', 'colorHexes', 'outOfStockSizes',
-          'presetImageKey', 'imageData', 'imageUrl', 'extraImages', 'stockQuantity',
+          'presetImageKey', 'imageData', 'imageUrl', 'extraImages', 'stockQuantity', 'ratingAvg', 'reviewCount', 'ratingAvg', 'reviewCount',
           'inStock', 'active', 'createdBy', 'createdAt', 'updatedAt'
         ])
         && request.resource.data.createdBy == request.auth.uid
@@ -263,6 +263,44 @@ service cloud.firestore {
         ]);
 
       allow delete: if admin() && validDocId(productId);
+
+      match /reviews/{reviewId} {
+        allow get, list: if admin() || resource.data.approved == true;
+        allow create: if validDocId(productId) && validDocId(reviewId)
+          && request.resource.data.keys().hasAll([
+            'authorName', 'trackingId', 'rating', 'comment', 'approved', 'createdAt'
+          ])
+          && request.resource.data.keys().hasOnly([
+            'authorName', 'trackingId', 'rating', 'comment', 'photoData', 'approved', 'createdAt'
+          ])
+          && request.resource.data.authorName is string
+          && request.resource.data.authorName.size() >= 2
+          && request.resource.data.authorName.size() <= 80
+          && validTrackingId(request.resource.data.trackingId)
+          && exists(/databases/$(database)/documents/order_statuses/$(request.resource.data.trackingId))
+          && get(/databases/$(database)/documents/order_statuses/$(request.resource.data.trackingId)).data.status == 'LIVREE'
+          && request.resource.data.rating is int
+          && request.resource.data.rating >= 1
+          && request.resource.data.rating <= 5
+          && request.resource.data.comment is string
+          && request.resource.data.comment.size() >= 3
+          && request.resource.data.comment.size() <= 1000
+          && request.resource.data.approved == false
+          && request.resource.data.createdAt is timestamp
+          && request.resource.data.createdAt <= request.time
+          && (!('photoData' in request.resource.data)
+            || (request.resource.data.photoData is string
+              && request.resource.data.photoData.size() <= 180000));
+        allow update: if admin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'approved', 'adminReply', 'repliedAt'
+          ])
+          && request.resource.data.approved is bool
+          && (!('adminReply' in request.resource.data)
+            || (request.resource.data.adminReply is string
+              && request.resource.data.adminReply.size() <= 500));
+        allow delete: if admin();
+      }
     }
 
     // Commandes privées : création sans compte, lecture/modification admin seulement.
@@ -508,7 +546,11 @@ service cloud.firestore {
         && (!('extraImages' in data)
           || (data.extraImages is list && data.extraImages.size() <= 4))
         && (!('stockQuantity' in data)
-          || (data.stockQuantity is int && data.stockQuantity >= 0 && data.stockQuantity <= 10000));
+          || (data.stockQuantity is int && data.stockQuantity >= 0 && data.stockQuantity <= 10000))
+        && (!('ratingAvg' in data)
+          || (data.ratingAvg is number && data.ratingAvg >= 0 && data.ratingAvg <= 5))
+        && (!('reviewCount' in data)
+          || (data.reviewCount is int && data.reviewCount >= 0 && data.reviewCount <= 100000));
     }
 
     function validPaymentState(data) {
