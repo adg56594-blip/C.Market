@@ -87,7 +87,17 @@ service cloud.firestore {
           || (data.imageData is string && data.imageData.size() >= 10
             && data.imageData.size() <= 240000))
         && (!('imageUrl' in data)
-          || (data.imageUrl is string && data.imageUrl.matches('^https://.{1,490}$')));
+          || (data.imageUrl is string && data.imageUrl.matches('^https://.{1,490}$')))
+        && (!('extraImages' in data)
+          || (data.extraImages is list && data.extraImages.size() <= 4))
+        && (!('stockQuantity' in data)
+          || (data.stockQuantity is int && data.stockQuantity >= 0 && data.stockQuantity <= 10000))
+        && (!('sizeStock' in data)
+          || (data.sizeStock is map && data.sizeStock.size() <= 10))
+        && (!('ratingAvg' in data)
+          || (data.ratingAvg is number && data.ratingAvg >= 0 && data.ratingAvg <= 5))
+        && (!('reviewCount' in data)
+          || (data.reviewCount is int && data.reviewCount >= 0 && data.reviewCount <= 100000));
     }
 
     function validPaymentState(data) {
@@ -240,7 +250,7 @@ service cloud.firestore {
           'name', 'subtitle', 'category', 'priceEur', 'originalPriceEur',
           'badge', 'fabric', 'description', 'careNote', 'sizes',
           'colorNames', 'colorHexes', 'outOfStockSizes',
-          'presetImageKey', 'imageData', 'imageUrl',
+          'presetImageKey', 'imageData', 'imageUrl', 'extraImages', 'stockQuantity', 'sizeStock', 'ratingAvg', 'reviewCount',
           'inStock', 'active', 'createdBy', 'createdAt', 'updatedAt'
         ])
         && request.resource.data.createdBy == request.auth.uid
@@ -258,11 +268,51 @@ service cloud.firestore {
           'name', 'subtitle', 'category', 'priceEur', 'originalPriceEur',
           'badge', 'fabric', 'description', 'careNote', 'sizes',
           'colorNames', 'colorHexes', 'outOfStockSizes',
-          'presetImageKey', 'imageData', 'imageUrl',
+          'presetImageKey', 'imageData', 'imageUrl', 'extraImages', 'stockQuantity', 'sizeStock', 'ratingAvg', 'reviewCount',
           'inStock', 'active', 'updatedAt'
         ]);
 
       allow delete: if admin() && validDocId(productId);
+
+      match /reviews/{reviewId} {
+        allow get, list: if admin() || resource.data.approved == true;
+        allow create: if validDocId(productId) && validDocId(reviewId)
+          && request.resource.data.keys().hasAll([
+            'authorName', 'trackingId', 'rating', 'comment', 'approved', 'createdAt'
+          ])
+          && request.resource.data.keys().hasOnly([
+            'authorName', 'trackingId', 'rating', 'comment', 'photoData', 'approved', 'createdAt'
+          ])
+          && request.resource.data.authorName is string
+          && request.resource.data.authorName.size() >= 2
+          && request.resource.data.authorName.size() <= 80
+          && validTrackingId(request.resource.data.trackingId)
+          && exists(/databases/$(database)/documents/order_statuses/$(request.resource.data.trackingId))
+          && get(/databases/$(database)/documents/order_statuses/$(request.resource.data.trackingId)).data.status == 'LIVREE'
+          && get(/databases/$(database)/documents/order_statuses/$(request.resource.data.trackingId)).data.productIds is list
+          && get(/databases/$(database)/documents/order_statuses/$(request.resource.data.trackingId)).data.productIds.hasAny([productId])
+          && request.resource.data.rating is int
+          && request.resource.data.rating >= 1
+          && request.resource.data.rating <= 5
+          && request.resource.data.comment is string
+          && request.resource.data.comment.size() >= 3
+          && request.resource.data.comment.size() <= 1000
+          && request.resource.data.approved == false
+          && request.resource.data.createdAt is timestamp
+          && request.resource.data.createdAt <= request.time
+          && (!('photoData' in request.resource.data)
+            || (request.resource.data.photoData is string
+              && request.resource.data.photoData.size() <= 180000));
+        allow update: if admin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'approved', 'adminReply', 'repliedAt'
+          ])
+          && request.resource.data.approved is bool
+          && (!('adminReply' in request.resource.data)
+            || (request.resource.data.adminReply is string
+              && request.resource.data.adminReply.size() <= 500));
+        allow delete: if admin();
+      }
     }
 
     // Commandes privées : création sans compte, lecture/modification admin seulement.
@@ -286,12 +336,12 @@ service cloud.firestore {
           'itemCount', 'subtotalEur', 'discountPercent',
           'discountAmountEur', 'appliedPromoCode', 'deliveryFeeEur',
           'totalEur', 'totalFormatted', 'customerName',
-          'customerPhone', 'deliveryAddress', 'orderNote',
+          'customerPhone', 'deliveryAddress', 'orderNote', 'deliveryZone', 'deliveryEta',
           'paymentMethod', 'paymentPlan', 'requestedInitialPaymentEur',
           'paidAmountEur', 'balanceEur', 'paymentStatus',
           'paymentHistory', 'status', 'whatsappMessage',
           'merchantNumber', 'receiptSignature', 'trackingId',
-          'createdAt', 'updatedAt', 'issuedBy', 'issuedAt'
+          'createdAt', 'updatedAt', 'issuedBy', 'issuedAt', 'productLines'
         ])
         && request.resource.data.orderRef is string
         && request.resource.data.orderRef.size() >= 4
@@ -362,7 +412,15 @@ service cloud.firestore {
             && request.resource.data.appliedPromoCode.size() <= 30))
         && (!('orderNote' in request.resource.data)
           || (request.resource.data.orderNote is string
-            && request.resource.data.orderNote.size() <= 240));
+            && request.resource.data.orderNote.size() <= 240))
+        && (!('productLines' in request.resource.data)
+          || (request.resource.data.productLines is list
+            && request.resource.data.productLines.size() >= 1
+            && request.resource.data.productLines.size() <= 50))
+        && (!('deliveryZone' in request.resource.data)
+          || (request.resource.data.deliveryZone in ['COTONOU','CALAVI','PORTO_NOVO','OTHER']))
+        && (!('deliveryEta' in request.resource.data)
+          || (request.resource.data.deliveryEta is string && request.resource.data.deliveryEta.size() <= 100));
 
       allow update: if admin()
         && validDocId(orderId)
@@ -417,6 +475,47 @@ service cloud.firestore {
       allow delete: if admin() && validDocId(orderId);
     }
 
+
+    // Paramètres publics de livraison : lecture client, modification administrateur.
+    match /store_settings/{settingId} {
+      allow get: if settingId == 'delivery';
+      allow list: if false;
+      allow create, update: if admin()
+        && settingId == 'delivery'
+        && request.resource.data.keys().hasOnly(['zones', 'updatedAt', 'updatedBy'])
+        && request.resource.data.zones is map
+        && request.resource.data.zones.keys().hasAll(['COTONOU', 'CALAVI', 'PORTO_NOVO', 'OTHER'])
+        && request.resource.data.zones.keys().hasOnly(['COTONOU', 'CALAVI', 'PORTO_NOVO', 'OTHER'])
+        && request.resource.data.zones.COTONOU.feeFcfa is int
+        && request.resource.data.zones.COTONOU.feeFcfa >= 0
+        && request.resource.data.zones.COTONOU.feeFcfa <= 500000
+        && request.resource.data.zones.COTONOU.eta is string
+        && request.resource.data.zones.COTONOU.eta.size() >= 2
+        && request.resource.data.zones.COTONOU.eta.size() <= 100
+        && request.resource.data.zones.CALAVI.feeFcfa is int
+        && request.resource.data.zones.CALAVI.feeFcfa >= 0
+        && request.resource.data.zones.CALAVI.feeFcfa <= 500000
+        && request.resource.data.zones.CALAVI.eta is string
+        && request.resource.data.zones.CALAVI.eta.size() >= 2
+        && request.resource.data.zones.CALAVI.eta.size() <= 100
+        && request.resource.data.zones.PORTO_NOVO.feeFcfa is int
+        && request.resource.data.zones.PORTO_NOVO.feeFcfa >= 0
+        && request.resource.data.zones.PORTO_NOVO.feeFcfa <= 500000
+        && request.resource.data.zones.PORTO_NOVO.eta is string
+        && request.resource.data.zones.PORTO_NOVO.eta.size() >= 2
+        && request.resource.data.zones.PORTO_NOVO.eta.size() <= 100
+        && request.resource.data.zones.OTHER.feeFcfa is int
+        && request.resource.data.zones.OTHER.feeFcfa >= 0
+        && request.resource.data.zones.OTHER.feeFcfa <= 500000
+        && request.resource.data.zones.OTHER.eta is string
+        && request.resource.data.zones.OTHER.eta.size() >= 2
+        && request.resource.data.zones.OTHER.eta.size() <= 100
+        && request.resource.data.updatedAt is timestamp
+        && request.resource.data.updatedAt <= request.time
+        && request.resource.data.updatedBy == request.auth.uid;
+      allow delete: if superAdmin() && settingId == 'delivery';
+    }
+
     // Suivi accessible uniquement par l'identifiant secret de 32 caractères.
     // Aucune coordonnée client, adresse ou ligne de commande n'est publiée ici.
     match /order_statuses/{trackingId} {
@@ -432,7 +531,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly([
           'orderRef', 'status', 'paymentPlan', 'totalEur',
           'paidAmountEur', 'balanceEur', 'paymentStatus',
-          'paymentHistory', 'createdAt', 'updatedAt'
+          'paymentHistory', 'deliveryZone', 'deliveryEta', 'productIds', 'createdAt', 'updatedAt'
         ])
         && request.resource.data.orderRef is string
         && request.resource.data.orderRef.size() >= 4
@@ -449,7 +548,13 @@ service cloud.firestore {
         && request.resource.data.createdAt is timestamp
         && request.resource.data.updatedAt is timestamp
         && request.resource.data.createdAt <= request.time
-        && request.resource.data.updatedAt <= request.time;
+        && request.resource.data.updatedAt <= request.time
+        && (!('deliveryZone' in request.resource.data) || request.resource.data.deliveryZone in ['COTONOU','CALAVI','PORTO_NOVO','OTHER'])
+        && (!('deliveryEta' in request.resource.data) || (request.resource.data.deliveryEta is string && request.resource.data.deliveryEta.size() <= 100))
+        && (!('productIds' in request.resource.data)
+          || (request.resource.data.productIds is list
+            && request.resource.data.productIds.size() >= 1
+            && request.resource.data.productIds.size() <= 50));
 
       allow update: if admin()
         && request.resource.data.updatedAt is timestamp
@@ -498,6 +603,11 @@ service cloud.firestore {
         );
 
       allow delete: if admin();
+    }
+
+    // Autorise les requêtes collectionGroup d'avis uniquement aux administrateurs.
+    match /{path=**}/reviews/{reviewId} {
+      allow get, list: if admin();
     }
   }
 }
