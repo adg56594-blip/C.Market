@@ -31,11 +31,12 @@ if(configured){const app=initializeApp(firebaseConfig);auth=getAuth(app);db=init
 const FALLBACK=[];
 const imgOf=d=>d.imageData?"data:image/jpeg;base64,"+d.imageData:(d.imageUrl&&d.imageUrl.startsWith("https://")?d.imageUrl:"embleme-celeste.svg");
 const fromDoc=(id,d)=>({id,name:d.name,subtitle:d.subtitle,category:d.category,priceEur:d.priceEur,originalPriceEur:d.originalPriceEur||null,badge:d.badge||"",fabric:d.fabric,description:d.description,careNote:d.careNote,sizes:d.sizes||[],cols:(d.colorNames||[]).map((n,i)=>[n,colHex(d.colorHexes[i])]),preset:d.presetImageKey,inStock:d.inStock!==false,oos:d.outOfStockSizes||[],active:d.active!==false,imageUrl:d.imageUrl||"",img:imgOf(d)});
-let P=FALLBACK,live=false;
+let P=FALLBACK,live=false,catalogLoading=true;
 async function loadCatalog(){
- if(!db)return;
+ if(!db){catalogLoading=false;if(view==="shop"||view==="fav")render();return}
  try{const s=await getDocs(query(collection(db,"products"),where("active","==",true)));
   if(!s.empty){P=s.docs.map(d=>fromDoc(d.id,d.data())).filter(p=>Object.prototype.hasOwnProperty.call(CATS,p.category));live=true}}catch(e){console.warn("Catalogue Firestore indisponible",e)}
+ catalogLoading=false;
  if(view==="shop"||view==="fav")render()}
 const prod=id=>P.find(p=>p.id===id);
 
@@ -109,7 +110,7 @@ async function send(){
  if(!db){$("#fe").textContent="La connexion à la base de données est indisponible. Votre commande n’a pas été enregistrée. Réessayez plus tard.";return}
  const button=$('[data-a="send"]');if(button?.disabled)return;if(button)button.disabled=true;
  const t=totals(),ref="CM-"+(1000+Math.floor(Math.random()*9000)),pay=$("input[name=pay]:checked").value,paymentPlan=$("input[name=paymentPlan]:checked").value,client=(pre+" "+nom).slice(0,80);
- const requestedFcfa=paymentPlan==="FULL"?eurFcfa(t.tot):Math.floor(Number($("#firstPay")?.value||0)/100)*100;
+ const requestedFcfa=paymentPlan==="FULL"?eurFcfa(t.tot):Math.round(Number($("#firstPay")?.value||0));
  if(paymentPlan==="INSTALLMENTS"&&(!Number.isFinite(requestedFcfa)||requestedFcfa<100||requestedFcfa>=eurFcfa(t.tot))){$("#fe").textContent="Pour payer par tranches, indiquez un premier versement d’au moins 100 FCFA et inférieur au total.";if(button)button.disabled=false;return}
  const requestedInitialPaymentEur=paymentPlan==="FULL"?t.tot:requestedFcfa/R;
  const lines=cart.map(l=>{const p=prod(l.id);return `${l.q}x ${p.name}${l.sz?" (Option "+l.sz+")":""}${l.col?" ("+l.col+")":""} — ${F(p.priceEur*l.q)}`});
