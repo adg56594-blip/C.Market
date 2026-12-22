@@ -248,12 +248,12 @@ async function saveP(id){
 async function patchP(id,f){try{await updateDoc(doc(db,"products",id),{...f,updatedAt:serverTimestamp()});loadCatalog();prodTab()}catch(e){A.msg="Action refusée.";render()}}
 
 async function loadAdminPushState(){
- try{const s=await getDocs(query(collection(db,"admin_push_tokens"),where("uid","==",A.user.uid),where("enabled","==",true),limit(1)));A.pushEnabled=!s.empty}catch(e){console.warn("État des notifications indisponible",e);A.pushEnabled=false}
+ try{const s=await getDocs(query(collection(db,"admin_push_tokens"),where("uid","==",A.user.uid),limit(100)));A.pushEnabled=s.docs.some(d=>d.data().enabled===true)}catch(e){console.warn("État des notifications indisponible",e);A.pushEnabled=false}
 }
 async function enableAdminNotifications(){
  if(A.pushEnabled){
-  try{const s=await getDocs(query(collection(db,"admin_push_tokens"),where("uid","==",A.user.uid),where("enabled","==",true)));
-   for(const d of s.docs)await updateDoc(d.ref,{enabled:false,updatedAt:serverTimestamp()});
+  try{const s=await getDocs(query(collection(db,"admin_push_tokens"),where("uid","==",A.user.uid)));
+   for(const d of s.docs)if(d.data().enabled===true)await updateDoc(d.ref,{enabled:false,updatedAt:serverTimestamp()});
    A.pushEnabled=false;A.msg="Notifications désactivées pour votre compte administrateur.";render();return;
   }catch(e){A.msg="Désactivation impossible : "+(e.code||e.message||"vérifiez les règles Firestore.");render();return}
  }
