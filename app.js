@@ -8,7 +8,7 @@ import {firebaseConfig,databaseId,WHATSAPP,FirebaseVapidKey,NotificationWorkerUr
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
-const R=655.957,FREE=150,FEE=9,STORE_CATS={VETEMENTS:"Vêtements célestes",PARFUMS:"Parfums",ACCESSOIRES:"Accessoires",BOUGIES:"Bougies",PAGNES:"Pagnes & tissus",LIVRES:"Livres & objets de dévotion"},CATS={...STORE_CATS,VESTES:"Vêtements célestes",ROBES:"Robes",HAUTS:"Hauts",PANTALONS:"Pantalons"};
+const R=655.957,FREE=50000/R,FEE=9,STORE_CATS={VETEMENTS:"Vêtements célestes",PARFUMS:"Parfums",ACCESSOIRES:"Accessoires",BOUGIES:"Bougies",PAGNES:"Pagnes & tissus",LIVRES:"Livres & objets de dévotion"},CATS={...STORE_CATS,VESTES:"Vêtements célestes",ROBES:"Robes",HAUTS:"Hauts",PANTALONS:"Pantalons"};
 const eurFcfa=e=>e>0?Math.round(e*R/100)*100:0;
 const F=e=>eurFcfa(e).toLocaleString("fr-FR")+" FCFA";
 let cur=LS.get("cm_cur","FCFA");
@@ -63,7 +63,7 @@ let deferred=null;
 const head=()=>`<header class="top"><div class="brand"><img class="brand-mark" src="embleme-celeste-officiel.webp" alt="Emblème officiel du Christianisme Céleste"><div><b>CÉLESTE MARKET</b><span>La boutique du Christianisme Céleste</span></div></div>${deferred?'<button class="btn alt sm" data-a="install">Installer l’application</button>':""}</header>`;
 function shopHTML(){
  const fav=view==="fav";
- return head()+`<div class="wrap">${fav?"<h2>Mes favoris</h2>":`<section class="hero"><div><h1>La foi, la tradition et l’élégance réunies.</h1><p>Vêtements liturgiques, parfums, pagnes et accessoires — commandez simplement, sans compte.</p></div></section><div class="shop-trust"><span>🔒 Paiement sécurisé</span><span>📦 Suivi des commandes</span><span>💬 Support WhatsApp</span></div><p class="delivery-note">Livraison offerte dès 150 €. Les frais et délais sont précisés avant validation.</p>`}
+ return head()+`<div class="wrap">${fav?"<h2>Mes favoris</h2>":`<section class="hero"><div><h1>La foi, la tradition et l’élégance réunies.</h1><p>Vêtements liturgiques, parfums, pagnes et accessoires — commandez simplement, sans compte.</p></div></section><div class="shop-trust"><span>🔒 Paiement sécurisé</span><span>📦 Suivi des commandes</span><span>💬 Support WhatsApp</span></div><p class="delivery-note">Livraison gratuite à partir de 50 000 FCFA. Les frais et délais sont précisés avant validation.</p>`}
  <div class="catalog-tools"><input class="srch" id="s" type="search" placeholder="Rechercher un article céleste…" aria-label="Rechercher" value="${esc(q)}">${fav?"":`<select id="catalogSort" aria-label="Trier les articles"><option value="newest" ${sort==="newest"?"selected":""}>Nouveautés</option><option value="asc" ${sort==="asc"?"selected":""}>Prix croissant</option><option value="desc" ${sort==="desc"?"selected":""}>Prix décroissant</option></select>`}</div>
  <p class="catalog-count" id="catalogCount"></p>
  ${fav?"":`<div class="chips" id="cat">${["Tout",...Object.values(STORE_CATS)].map(c=>`<button data-a="cat" data-v="${c}" aria-pressed="${c===cat}">${c}</button>`).join("")}</div>`}
