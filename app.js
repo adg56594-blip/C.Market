@@ -41,7 +41,7 @@ async function loadCatalog(){
 const prod=id=>P.find(p=>p.id===id);
 
 /* ---------- état boutique ---------- */
-let view="shop",cat="Tout",q="",cart=LS.get("cm_cart",[]),favs=LS.get("cm_favs",[]),promo=null,sel=null,step="cart",done=null;
+let view="shop",cat="Tout",q="",sort="newest",cart=LS.get("cm_cart",[]),favs=LS.get("cm_favs",[]),promo=null,sel=null,step="cart",done=null;
 const save=()=>{LS.set("cm_cart",cart);LS.set("cm_favs",favs)};
 const totals=()=>{const sub=cart.reduce((a,l)=>{const p=prod(l.id);return a+(p?p.priceEur*l.q:0)},0),pc=promo?PROMOS[promo]:0,ds=sub*pc/100,dl=sub===0||sub>=FREE?0:FEE;return{sub,pc,ds,dl,tot:sub-ds+dl}};
 const cartCount=()=>cart.reduce((a,l)=>a+l.q,0);
@@ -63,16 +63,21 @@ let deferred=null;
 const head=()=>`<header class="top"><div class="brand"><img class="brand-mark" src="embleme-celeste-officiel.webp" alt="Emblème officiel du Christianisme Céleste"><div><b>CÉLESTE MARKET</b><span>La boutique du Christianisme Céleste</span></div></div>${deferred?'<button class="btn alt sm" data-a="install">Installer l’application</button>':""}</header>`;
 function shopHTML(){
  const fav=view==="fav";
- return head()+`<div class="wrap">${fav?"<h2>Mes favoris</h2>":`<section class="hero"><div><h1>La foi, la tradition et l’élégance réunies.</h1><p>Retrouvez les articles du Christianisme Céleste : vêtements liturgiques, parfums, accessoires, bougies, pagnes et bien plus encore. Commandez simplement, sans créer de compte.</p><a class="btn" href="#cat">Découvrir les catégories</a></div><div class="hero-art" aria-label="Emblème du Christianisme Céleste"><img class="hero-emblem" src="embleme-celeste-officiel.webp" alt="Emblème officiel du Christianisme Céleste"></div></section>`}
- <input class="srch" id="s" type="search" placeholder="Rechercher un article céleste…" aria-label="Rechercher" value="${esc(q)}">
+ return head()+`<div class="wrap">${fav?"<h2>Mes favoris</h2>":`<section class="hero"><div><h1>La foi, la tradition et l’élégance réunies.</h1><p>Vêtements liturgiques, parfums, pagnes et accessoires — commandez simplement, sans compte.</p></div></section><div class="shop-trust"><span>🔒 Paiement sécurisé</span><span>📦 Suivi des commandes</span><span>💬 Support WhatsApp</span></div><p class="delivery-note">Livraison offerte dès 150 €. Les frais et délais sont précisés avant validation.</p>`}
+ <div class="catalog-tools"><input class="srch" id="s" type="search" placeholder="Rechercher un article céleste…" aria-label="Rechercher" value="${esc(q)}">${fav?"":`<select id="catalogSort" aria-label="Trier les articles"><option value="newest" ${sort==="newest"?"selected":""}>Nouveautés</option><option value="asc" ${sort==="asc"?"selected":""}>Prix croissant</option><option value="desc" ${sort==="desc"?"selected":""}>Prix décroissant</option></select>`}</div>
+ <p class="catalog-count" id="catalogCount"></p>
  ${fav?"":`<div class="chips" id="cat">${["Tout",...Object.values(STORE_CATS)].map(c=>`<button data-a="cat" data-v="${c}" aria-pressed="${c===cat}">${c}</button>`).join("")}</div>`}
- <div class="grid" id="grid"></div></div>`}
-function grid(){
+ <div class="grid" id="grid"></div>
+ ${fav?"":`<footer class="shop-footer"><h3>CÉLESTE MARKET</h3><p>La boutique dédiée aux articles du Christianisme Céleste.</p><p>Livraison : zone et délai confirmés avant expédition.</p><p>Assistance : <a href="https://wa.me/${WHATSAPP}" target="_blank" rel="noopener">Contacter notre équipe sur WhatsApp</a></p><p>Horaires : disponibilité communiquée directement sur WhatsApp.</p></footer>`}</div>`}function grid(){
  const t=q.toLowerCase(),fav=view==="fav";
- const L=P.filter(p=>(fav?favs.includes(p.id):cat==="Tout"||CATS[p.category]===cat)&&(!t||(p.name+p.subtitle+p.fabric).toLowerCase().includes(t)));
- $("#grid").innerHTML=L.length?L.map(p=>{const out=!p.inStock||(p.sizes.length>0&&!p.sizes.some(s=>!p.oos.includes(s)));return `<article class="card" tabindex="0" data-a="open" data-id="${esc(p.id)}"><div class="ph"><img src="${esc(p.img)}" alt="${esc(p.name)}" loading="lazy">${p.badge?`<span class="bd">${esc(p.badge)}</span>`:""}<button class="hb ${favs.includes(p.id)?"on":""}" data-a="fav" data-id="${esc(p.id)}" aria-label="Ajouter aux favoris">♥</button>${out?'<span class="sold">Épuisé</span>':""}</div><h3>${esc(p.name)}</h3><p class="sub">${esc(p.subtitle)}</p><p class="pr">${F(p.priceEur)}${p.originalPriceEur?`<s>${F(p.originalPriceEur)}</s>`:""}</p></article>`}).join(""):`<p class="empty">${fav?"Aucun coup de cœur. Touchez le cœur sur un article pour le retrouver ici.":"Aucun article ne correspond à votre recherche."}</p>`;
- const s=$("#s");if(s&&!s._b){s._b=1;s.addEventListener("input",e=>{q=e.target.value;grid()})}}
-
+ let L=P.filter(p=>(fav?favs.includes(p.id):cat==="Tout"||CATS[p.category]===cat)&&(!t||(p.name+p.subtitle+p.fabric).toLowerCase().includes(t)));
+ if(sort==="asc")L.sort((x,y)=>Number(x.priceEur||0)-Number(y.priceEur||0));
+ if(sort==="desc")L.sort((x,y)=>Number(y.priceEur||0)-Number(x.priceEur||0));
+ const count=$("#catalogCount");if(count)count.textContent=catalogLoading?"Chargement de la boutique…":`${L.length} article${L.length>1?"s":""}`;
+ $("#grid").innerHTML=catalogLoading?'<p class="empty">Chargement de la boutique…</p>':L.length?L.map(p=>{const out=!p.inStock||(p.sizes.length>0&&!p.sizes.some(s=>!p.oos.includes(s))),discount=Number(p.originalPriceEur)>Number(p.priceEur)&&Number(p.originalPriceEur)>0?Math.round((1-Number(p.priceEur)/Number(p.originalPriceEur))*100):0;return `<article class="card" tabindex="0" data-a="open" data-id="${esc(p.id)}"><div class="ph"><img src="${esc(p.img)}" alt="${esc(p.name)}" loading="lazy">${p.badge?`<span class="bd">${esc(p.badge)}</span>`:""}<button class="hb ${favs.includes(p.id)?"on":""}" data-a="fav" data-id="${esc(p.id)}" aria-label="Ajouter aux favoris">♥</button>${discount?`<span class="sale">−${discount} %</span>`:""}${out?'<span class="sold">Épuisé</span>':""}</div><h3>${esc(p.name)}</h3><p class="sub">${esc(p.subtitle)}</p><p class="pr">${F(p.priceEur)}${p.originalPriceEur?`<s>${F(p.originalPriceEur)}</s>`:""}</p><div class="card-actions"><button class="btn alt" data-a="open" data-id="${esc(p.id)}">Voir</button><button class="btn" data-a="open" data-id="${esc(p.id)}" ${out?"disabled":""}>+ Ajouter</button></div></article>`}).join(""):`<p class="empty">${fav?"Aucun coup de cœur. Touchez le cœur sur un article pour le retrouver ici.":"Aucun article ne correspond à votre recherche."}</p>`;
+ const search=$("#s");if(search&&!search._b){search._b=1;search.addEventListener("input",e=>{q=e.target.value;grid()})}
+ const sortEl=$("#catalogSort");if(sortEl&&!sortEl._b){sortEl._b=1;sortEl.addEventListener("change",e=>{sort=e.target.value;grid()})}
+}
 /* ---------- fiche produit ---------- */
 function openProd(id){const p=prod(id);if(!p)return;sel={id,sz:null,col:p.cols[0]?.[0]||""};drawProd();$("#dp").showModal()}
 function drawProd(){
