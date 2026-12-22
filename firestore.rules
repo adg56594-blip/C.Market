@@ -551,5 +551,10 @@ service cloud.firestore {
 
       allow delete: if admin();
     }
+
+    // Autorise les requêtes collectionGroup d'avis uniquement aux administrateurs.
+    match /{path=**}/reviews/{reviewId} {
+      allow get, list: if admin();
+    }
   }
 }
