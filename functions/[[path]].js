@@ -6,7 +6,7 @@ export async function onRequest(context) {
   if (!productId || !/^[A-Za-z0-9_-]{1,128}$/.test(productId) || !response.ok) return response;
 
   try {
-    const configResponse = await context.env.ASSETS.fetch(new URL("/firebase-config.js", requestUrl.origin));
+    const configResponse = await fetch(new URL("/firebase-config.js", requestUrl.origin));
     const configText = await configResponse.text();
     const projectId = configText.match(/projectId:\s*"([^"]+)"/)?.[1];
     const databaseId = configText.match(/databaseId\s*=\s*"([^"]+)"/)?.[1] || "(default)";
@@ -41,10 +41,11 @@ export async function onRequest(context) {
       '<meta name="twitter:image" content="' + safe(image) + '">'
     ].join("\n");
     const updated = html.replace("</head>", metadata + "\n</head>");
-    return new Response(updated, {
-      status: response.status,
-      headers: new Headers(response.headers)
-    });
+    const headers = new Headers(response.headers);
+    headers.delete("content-length");
+    headers.delete("etag");
+    headers.set("content-type", "text/html; charset=utf-8");
+    return new Response(updated, { status: response.status, headers });
   } catch {
     return response;
   }
