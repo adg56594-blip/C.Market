@@ -291,7 +291,7 @@ service cloud.firestore {
           'paidAmountEur', 'balanceEur', 'paymentStatus',
           'paymentHistory', 'status', 'whatsappMessage',
           'merchantNumber', 'receiptSignature', 'trackingId',
-          'createdAt', 'updatedAt', 'issuedBy', 'issuedAt'
+          'createdAt', 'updatedAt', 'issuedBy', 'issuedAt', 'productLines'
         ])
         && request.resource.data.orderRef is string
         && request.resource.data.orderRef.size() >= 4
@@ -362,7 +362,11 @@ service cloud.firestore {
             && request.resource.data.appliedPromoCode.size() <= 30))
         && (!('orderNote' in request.resource.data)
           || (request.resource.data.orderNote is string
-            && request.resource.data.orderNote.size() <= 240));
+            && request.resource.data.orderNote.size() <= 240))
+        && (!('productLines' in request.resource.data)
+          || (request.resource.data.productLines is list
+            && request.resource.data.productLines.size() >= 1
+            && request.resource.data.productLines.size() <= 50));
 
       allow update: if admin()
         && validDocId(orderId)
