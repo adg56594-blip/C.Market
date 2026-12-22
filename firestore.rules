@@ -334,7 +334,7 @@ service cloud.firestore {
           'itemCount', 'subtotalEur', 'discountPercent',
           'discountAmountEur', 'appliedPromoCode', 'deliveryFeeEur',
           'totalEur', 'totalFormatted', 'customerName',
-          'customerPhone', 'deliveryAddress', 'orderNote',
+          'customerPhone', 'deliveryAddress', 'orderNote', 'deliveryZone', 'deliveryEta',
           'paymentMethod', 'paymentPlan', 'requestedInitialPaymentEur',
           'paidAmountEur', 'balanceEur', 'paymentStatus',
           'paymentHistory', 'status', 'whatsappMessage',
@@ -414,7 +414,11 @@ service cloud.firestore {
         && (!('productLines' in request.resource.data)
           || (request.resource.data.productLines is list
             && request.resource.data.productLines.size() >= 1
-            && request.resource.data.productLines.size() <= 50));
+            && request.resource.data.productLines.size() <= 50))
+        && (!('deliveryZone' in request.resource.data)
+          || (request.resource.data.deliveryZone in ['COTONOU','CALAVI','PORTO_NOVO','OTHER']))
+        && (!('deliveryEta' in request.resource.data)
+          || (request.resource.data.deliveryEta is string && request.resource.data.deliveryEta.size() <= 100));
 
       allow update: if admin()
         && validDocId(orderId)
@@ -469,6 +473,22 @@ service cloud.firestore {
       allow delete: if admin() && validDocId(orderId);
     }
 
+
+    // Paramètres publics de livraison : lecture client, modification administrateur.
+    match /store_settings/{settingId} {
+      allow get: if settingId == 'delivery';
+      allow list: if false;
+      allow create, update: if admin()
+        && settingId == 'delivery'
+        && request.resource.data.keys().hasOnly(['zones', 'updatedAt', 'updatedBy'])
+        && request.resource.data.zones is map
+        && request.resource.data.zones.keys().hasOnly(['COTONOU', 'CALAVI', 'PORTO_NOVO', 'OTHER'])
+        && request.resource.data.updatedAt is timestamp
+        && request.resource.data.updatedAt <= request.time
+        && request.resource.data.updatedBy == request.auth.uid;
+      allow delete: if superAdmin() && settingId == 'delivery';
+    }
+
     // Suivi accessible uniquement par l'identifiant secret de 32 caractères.
     // Aucune coordonnée client, adresse ou ligne de commande n'est publiée ici.
     match /order_statuses/{trackingId} {
@@ -479,12 +499,12 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll([
           'orderRef', 'status', 'paymentPlan', 'totalEur',
           'paidAmountEur', 'balanceEur', 'paymentStatus',
-          'paymentHistory', 'createdAt', 'updatedAt'
+          'paymentHistory', 'deliveryZone', 'deliveryEta', 'createdAt', 'updatedAt'
         ])
         && request.resource.data.keys().hasOnly([
           'orderRef', 'status', 'paymentPlan', 'totalEur',
           'paidAmountEur', 'balanceEur', 'paymentStatus',
-          'paymentHistory', 'createdAt', 'updatedAt'
+          'paymentHistory', 'deliveryZone', 'deliveryEta', 'createdAt', 'updatedAt'
         ])
         && request.resource.data.orderRef is string
         && request.resource.data.orderRef.size() >= 4
