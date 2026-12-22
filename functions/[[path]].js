@@ -1,32 +1,62 @@
-// Cloudflare Pages Function: enrichit les liens ?produit=... pour les aperçus WhatsApp/Facebook.
+// Cloudflare Pages Function: aperçus Open Graph et photos des produits partagés.
+async function firebaseConfig(origin) {
+  const response = await fetch(new URL("/firebase-config.js", origin));
+  const source = await response.text();
+  return {
+    projectId: source.match(/projectId:\s*"([^"]+)"/)?.[1],
+    databaseId: source.match(/databaseId\s*=\s*"([^"]+)"/)?.[1] || "(default)",
+    apiKey: source.match(/apiKey:\s*"([^"]+)"/)?.[1]
+  };
+}
+async function getProduct(config, id) {
+  const endpoint = "https://firestore.googleapis.com/v1/projects/" +
+    encodeURIComponent(config.projectId) + "/databases/" + encodeURIComponent(config.databaseId) +
+    "/documents/products/" + encodeURIComponent(id) + "?key=" + encodeURIComponent(config.apiKey);
+  const response = await fetch(endpoint);
+  if (!response.ok) return null;
+  return response.json();
+}
+function safe(text) {
+  return String(text).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
 export async function onRequest(context) {
   const requestUrl = new URL(context.request.url);
   const productId = requestUrl.searchParams.get("produit");
+  const photoId = requestUrl.searchParams.get("photoProduit");
   const response = await context.next();
-  if (!productId || !/^[A-Za-z0-9_-]{1,128}$/.test(productId) || !response.ok) return response;
+  if ((!productId && !photoId) || !/^[A-Za-z0-9_-]{1,128}$/.test(productId || photoId)) return response;
 
   try {
-    const configResponse = await fetch(new URL("/firebase-config.js", requestUrl.origin));
-    const configText = await configResponse.text();
-    const projectId = configText.match(/projectId:\s*"([^"]+)"/)?.[1];
-    const databaseId = configText.match(/databaseId\s*=\s*"([^"]+)"/)?.[1] || "(default)";
-    const apiKey = configText.match(/apiKey:\s*"([^"]+)"/)?.[1];
-    if (!projectId || !apiKey) return response;
+    const config = await firebaseConfig(requestUrl.origin);
+    if (!config.projectId || !config.apiKey) return response;
+    const product = await getProduct(config, productId || photoId);
+    if (!product) return response;
+    const fields = product.fields || {};
 
-    const endpoint = "https://firestore.googleapis.com/v1/projects/" +
-      encodeURIComponent(projectId) + "/databases/" + encodeURIComponent(databaseId) +
-      "/documents/products/" + encodeURIComponent(productId) + "?key=" + encodeURIComponent(apiKey);
-    const productResponse = await fetch(endpoint);
-    if (!productResponse.ok) return response;
-    const document = await productResponse.json();
-    const fields = document.fields || {};
+    if (photoId) {
+      const encoded = fields.imageData?.stringValue ||
+        fields.extraImages?.arrayValue?.values?.[0]?.stringValue || "";
+      if (!encoded) return Response.redirect(new URL("/embleme-celeste-officiel.webp", requestUrl.origin), 302);
+      const binary = atob(encoded);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      return new Response(bytes, {
+        headers: {
+          "content-type": "image/jpeg",
+          "cache-control": "public, max-age=3600",
+          "x-content-type-options": "nosniff"
+        }
+      });
+    }
+
     const value = (key) => fields[key]?.stringValue || "";
     const title = (value("name") || "Article CÉLESTE MARKET").slice(0, 100);
     const description = (value("description") || value("subtitle") || "Découvrez cet article sur CÉLESTE MARKET.").slice(0, 220);
     const image = /^https:\/\//i.test(value("imageUrl"))
       ? value("imageUrl")
-      : new URL("/embleme-celeste-officiel.webp", requestUrl.origin).href;
-    const safe = (text) => String(text).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      : fields.imageData?.stringValue || fields.extraImages?.arrayValue?.values?.length
+        ? new URL("/?photoProduit=" + encodeURIComponent(productId), requestUrl.origin).href
+        : new URL("/embleme-celeste-officiel.webp", requestUrl.origin).href;
     const html = await response.text();
     const metadata = [
       '<meta property="og:type" content="product">',
