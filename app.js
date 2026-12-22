@@ -224,7 +224,7 @@ function formP(p){
  const pv=x=>x?(cur==="FCFA"?eurFcfa(x):x.toFixed(2)):"";
  $("#dfb").innerHTML=`<button class="x" data-a="close" aria-label="Fermer">✕</button><h2>${p?"Modifier":"Ajouter"} un article</h2>
  <p class="mut">Seulement les informations essentielles sont demandées.</p>
- <label class="fld">Photo (facultatif)<input id="f-file" type="file" accept="image/*"></label>
+ <label class="fld">Photos de l’article (5 maximum)<input id="f-file" type="file" accept="image/*" multiple><small class="mut">Ajoutez plusieurs angles ou détails. Chaque photo est optimisée avant l’enregistrement.</small></label><label class="fld">Quantité en stock<input id="f-stock" type="number" min="0" max="10000" step="1" value="${Number.isInteger(e.stockQuantity)?e.stockQuantity:1}" inputmode="numeric"></label>
  <label class="fld">Nom de l’article *<input id="f-name" maxlength="80" value="${esc(e.name)}" placeholder="Ex. Soutane blanche"></label>
  <label class="fld">Catégorie<select id="f-cat">${Object.entries(STORE_CATS).map(([k,v])=>`<option value="${k}" ${e.category===k?"selected":""}>${v}</option>`).join("")}</select></label>
  <label class="fld">Prix (${cur==="FCFA"?"FCFA":"€"}) *<input id="f-price" inputmode="decimal" value="${pv(e.priceEur)}" placeholder="Ex. 5000"></label>
@@ -236,18 +236,18 @@ async function compress(file){
  for(let i=0;i<6;i++){const sc=Math.min(1,w/bmp.width),c=document.createElement("canvas");c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);const o=c.toDataURL("image/jpeg",q).split(",")[1];if(o.length<240000)return o;w*=.8;q-=.08}return null}
 async function saveP(id){
  const v=s=>$(s).value.trim(),err=m=>{$("#fe2").textContent=m},pe=x=>{const n=parseFloat(x.replace(/\s/g,"").replace(",","."));return n>0?(cur==="FCFA"?n/R:n):null};
- const name=v("#f-name"),price=pe(v("#f-price")),desc=v("#f-desc");
+ const name=v("#f-name"),price=pe(v("#f-price")),desc=v("#f-desc"),stock=Number(v("#f-stock"));
  if(name.length<2)return err("Indiquez le nom de l’article.");
- if(!price||price>50000)return err("Indiquez un prix valide.");
+ if(!price||price>50000)return err("Indiquez un prix valide.");if(!Number.isInteger(stock)||stock<0||stock>10000)return err("La quantité doit être un nombre entier entre 0 et 10 000.");
  const existing=id?A.products.find(p=>p.id===id):null;
  const category=v("#f-cat");
  if(!Object.prototype.hasOwnProperty.call(STORE_CATS,category))return err("Choisissez une catégorie autorisée.");
  const oldColors=existing?.cols||[];
- const d={name,subtitle:(existing?.subtitle||name).slice(0,120),category,priceEur:price,fabric:(existing?.fabric||"Non précisé").slice(0,240),description:(desc.length>=5?desc:(desc?desc+" — article céleste":"Article céleste." )).slice(0,1000),careNote:(existing?.careNote||"Non précisé").slice(0,240),sizes:(existing?.sizes?.length?existing.sizes:["Taille unique"]).slice(0,10),colorNames:(oldColors.length?oldColors.map(x=>x[0]):["Blanc"]).slice(0,8),colorHexes:(oldColors.length?oldColors.map(x=>0xFF000000+parseInt(x[1].replace("#",""),16)):[0xFFFFFFFF]).slice(0,8),outOfStockSizes:(existing?.oos||[]).slice(0,10),updatedAt:serverTimestamp()};
+ const d={name,subtitle:(existing?.subtitle||name).slice(0,120),category,priceEur:price,fabric:(existing?.fabric||"Non précisé").slice(0,240),description:(desc.length>=5?desc:(desc?desc+" — article céleste":"Article céleste." )).slice(0,1000),careNote:(existing?.careNote||"Non précisé").slice(0,240),sizes:(existing?.sizes?.length?existing.sizes:["Taille unique"]).slice(0,10),colorNames:(oldColors.length?oldColors.map(x=>x[0]):["Blanc"]).slice(0,8),colorHexes:(oldColors.length?oldColors.map(x=>0xFF000000+parseInt(x[1].replace("#",""),16)):[0xFFFFFFFF]).slice(0,8),outOfStockSizes:(existing?.oos||[]).slice(0,10),stockQuantity:stock,updatedAt:serverTimestamp()};
  if(existing?.originalPriceEur)d.originalPriceEur=existing.originalPriceEur;
  if(existing?.badge)d.badge=existing.badge;
  if(existing?.imageUrl)d.imageUrl=existing.imageUrl;
- const f=$("#f-file").files[0];if(f){try{const o=await compress(f);if(!o)return err("Photo trop lourde : choisissez-en une plus petite.");d.imageData=o;delete d.imageUrl}catch{return err("Photo illisible.")}}
+ const files=[...$("#f-file").files].slice(0,5);if(files.length){try{const photos=[];for(const file of files){const o=await compress(file);if(!o)return err("Une photo est trop lourde : choisissez des images plus petites.");photos.push(o)}d.imageData=photos[0];if(photos.length>1)d.extraImages=photos.slice(1);else delete d.extraImages;delete d.imageUrl}catch{return err("Une photo est illisible.")}}else if(existing?.images?.length>1){d.extraImages=existing.images.slice(1).map(x=>x.replace(/^data:image\\/jpeg;base64,/,""))}
  try{
   if(id){d.presetImageKey=(existing?.preset&&existing.preset.length>=2?existing.preset:"veste_lin");await updateDoc(doc(db,"products",id),d)}
   else{d.presetImageKey="veste_lin";d.inStock=true;d.active=true;d.createdBy=A.user.uid;d.createdAt=serverTimestamp();await setDoc(doc(db,"products",rid(8)+"-"+name.toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,40).replace(/^-+|-+$/g,"")),d)}
