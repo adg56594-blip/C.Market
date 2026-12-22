@@ -268,7 +268,7 @@ service cloud.firestore {
           'name', 'subtitle', 'category', 'priceEur', 'originalPriceEur',
           'badge', 'fabric', 'description', 'careNote', 'sizes',
           'colorNames', 'colorHexes', 'outOfStockSizes',
-          'presetImageKey', 'imageData', 'imageUrl', 'extraImages', 'stockQuantity', 'ratingAvg', 'reviewCount',
+          'presetImageKey', 'imageData', 'imageUrl', 'extraImages', 'stockQuantity', 'sizeStock', 'ratingAvg', 'reviewCount',
           'inStock', 'active', 'updatedAt'
         ]);
 
