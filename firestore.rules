@@ -92,6 +92,8 @@ service cloud.firestore {
           || (data.extraImages is list && data.extraImages.size() <= 4))
         && (!('stockQuantity' in data)
           || (data.stockQuantity is int && data.stockQuantity >= 0 && data.stockQuantity <= 10000))
+        && (!('sizeStock' in data)
+          || (data.sizeStock is map && data.sizeStock.size() <= 10))
         && (!('ratingAvg' in data)
           || (data.ratingAvg is number && data.ratingAvg >= 0 && data.ratingAvg <= 5))
         && (!('reviewCount' in data)
@@ -248,7 +250,7 @@ service cloud.firestore {
           'name', 'subtitle', 'category', 'priceEur', 'originalPriceEur',
           'badge', 'fabric', 'description', 'careNote', 'sizes',
           'colorNames', 'colorHexes', 'outOfStockSizes',
-          'presetImageKey', 'imageData', 'imageUrl', 'extraImages', 'stockQuantity', 'ratingAvg', 'reviewCount',
+          'presetImageKey', 'imageData', 'imageUrl', 'extraImages', 'stockQuantity', 'sizeStock', 'ratingAvg', 'reviewCount',
           'inStock', 'active', 'createdBy', 'createdAt', 'updatedAt'
         ])
         && request.resource.data.createdBy == request.auth.uid
