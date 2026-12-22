@@ -221,6 +221,9 @@ body{background:var(--bg)}
 @keyframes introGlow{from{transform:scale(.92);opacity:.75}to{transform:scale(1.08);opacity:1}}
 @keyframes introText{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.intro3d,.intro3d:before,.orbit3d,.medallion3d,.medallion3d:after,.shadow3d,.intro-name,.intro-tag,.intro-skip{animation:none!important}.intro3d{transition:none}}
+
+/* Position prioritaire du bouton Passer sur tous les mobiles */
+#intro3d>#introSkip.intro-skip{position:fixed!important;left:auto!important;right:12px!important;top:auto!important;bottom:calc(16px + env(safe-area-inset-bottom,0px))!important;transform:none!important;margin:0!important;z-index:9999!important;width:auto!important;max-width:calc(100vw - 24px)!important}
 </style>
 </head>
 <body>
