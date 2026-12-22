@@ -41,7 +41,7 @@ async function loadCatalog(){
 const prod=id=>P.find(p=>p.id===id);
 
 /* ---------- état boutique ---------- */
-let view="shop",cat="Tout",q="",sort="newest",cart=LS.get("cm_cart",[]),favs=LS.get("cm_favs",[]),promo=null,sel=null,step="cart",done=null;
+let view="shop",cat="Tout",q="",sort="newest",cart=LS.get("cm_cart",[]),favs=LS.get("cm_favs",[]),promo=null,sel=null,step="cart",done=null,infoPage="faq";
 const save=()=>{LS.set("cm_cart",cart);LS.set("cm_favs",favs)};
 const totals=()=>{const sub=cart.reduce((a,l)=>{const p=prod(l.id);return a+(p?p.priceEur*l.q:0)},0),pc=promo?PROMOS[promo]:0,ds=sub*pc/100,dl=sub===0||sub>=FREE?0:FEE;return{sub,pc,ds,dl,tot:sub-ds+dl}};
 const cartCount=()=>cart.reduce((a,l)=>a+l.q,0);
@@ -58,6 +58,7 @@ function render(){
  if(view==="shop"||view==="fav")A.innerHTML=shopHTML(),grid();
  else if(view==="cart")A.innerHTML=cartHTML();
  else if(view==="orders")ordersView();
+ else if(view==="info")$("#app").innerHTML=infoHTML();
  else adminView()}
 let deferred=null;
 const head=()=>`<header class="top"><div class="brand"><img class="brand-mark" src="embleme-celeste-officiel.webp" alt="Emblème officiel du Christianisme Céleste"><div><b>CÉLESTE MARKET</b><span>La boutique du Christianisme Céleste</span></div></div>${deferred?'<button class="btn alt sm" data-a="install">Installer l’application</button>':""}</header>`;
@@ -68,7 +69,7 @@ function shopHTML(){
  <p class="catalog-count" id="catalogCount"></p>
  ${fav?"":`<div class="chips" id="cat">${["Tout",...Object.values(STORE_CATS)].map(c=>`<button data-a="cat" data-v="${c}" aria-pressed="${c===cat}">${c}</button>`).join("")}</div>`}
  <div class="grid" id="grid"></div>
- ${fav?"":`<footer class="shop-footer"><h3>CÉLESTE MARKET</h3><p>La boutique dédiée aux articles du Christianisme Céleste.</p><p>Livraison : zone et délai confirmés avant expédition.</p><p>Assistance : <a href="https://wa.me/${WHATSAPP}" target="_blank" rel="noopener">Contacter notre équipe sur WhatsApp</a></p><p>Horaires : disponibilité communiquée directement sur WhatsApp.</p></footer>`}</div>`}function grid(){
+ ${fav?"":`<footer class="shop-footer"><h3>CÉLESTE MARKET</h3><p>La boutique dédiée aux articles du Christianisme Céleste.</p><p>Livraison : zone et délai confirmés avant expédition.</p><p>Assistance : <a href="https://wa.me/${WHATSAPP}" target="_blank" rel="noopener">Contacter notre équipe sur WhatsApp</a></p><p>Horaires : disponibilité communiquée directement sur WhatsApp.</p><div class="footer-links"><button data-a="page" data-v="faq">FAQ</button><button data-a="page" data-v="returns">Retours & échanges</button><button data-a="page" data-v="installments">Paiement par tranches</button><button data-a="page" data-v="contact">Contact</button></div></footer>`}</div>`}function infoHTML(){const pages={faq:["Questions fréquentes",`<h3>Faut-il créer un compte ?</h3><p>Non. Vous pouvez commander directement sans inscription.</p><h3>Comment suivre ma commande ?</h3><p>Utilisez le lien de suivi reçu dans le message WhatsApp après l’enregistrement de la commande.</p><h3>Comment connaître la disponibilité ?</h3><p>La boutique confirme la disponibilité lors de la validation.</p>`],returns:["Retours & échanges",`<p>Pour une demande de retour ou d’échange, contactez CÉLESTE MARKET sur WhatsApp en indiquant la référence de commande et le motif.</p><p>Les modalités, délais et conditions applicables sont confirmés par l’équipe avant tout retour. Ne renvoyez pas un article sans accord préalable de la boutique.</p>`],installments:["Paiement par tranches",`<p>Le paiement par tranches est proposé au moment de la commande. Le premier versement est indiqué lors de la commande.</p><p>Le gérant enregistre chaque versement après vérification de son identifiant de transaction. Le solde et l’historique sont consultables depuis le lien de suivi.</p><p>La remise ou l’expédition d’une commande non réglée reste soumise à la confirmation de la boutique.</p>`],contact:["Contacter CÉLESTE MARKET",`<p>Pour une question sur un article, une commande, un paiement ou une livraison, contactez notre équipe sur WhatsApp.</p><p><a class="btn" href="https://wa.me/${WHATSAPP}" target="_blank" rel="noopener">Ouvrir WhatsApp</a></p>`]};const p=pages[infoPage]||pages.faq;return head()+`<div class="wrap"><button class="btn alt sm" data-a="go" data-v="shop">← Retour à la boutique</button><h2 style="margin:20px 0">${p[0]}</h2><article class="ord">${p[1]}</article></div>`}function grid(){
  const t=q.toLowerCase(),fav=view==="fav";
  let L=P.filter(p=>(fav?favs.includes(p.id):cat==="Tout"||CATS[p.category]===cat)&&(!t||(p.name+p.subtitle+p.fabric).toLowerCase().includes(t)));
  if(sort==="asc")L.sort((x,y)=>Number(x.priceEur||0)-Number(y.priceEur||0));
@@ -369,6 +370,7 @@ document.addEventListener("click",async e=>{
  const el=e.target.closest("[data-a]");if(!el||el.tagName==="SELECT")return;
  const a=el.dataset.a,id=el.dataset.id,i=+el.dataset.i,v=el.dataset.v;
  if(a==="go"){view=v;if(v!=="admin"&&location.hash==="#admin")history.replaceState(null,"",location.pathname+location.search);if(v!=="admin")A.msg="";render();window.scrollTo(0,0)}
+ else if(a==="page"){infoPage=v;view="info";render();window.scrollTo(0,0)}
  else if(a==="open")openProd(id);
  else if(a==="photo"){sel.imageIndex=i;drawProd()}
  else if(a==="zoom"){const src=el.getAttribute("src"),w=window.open("","_blank");if(w){w.document.write(`<meta name="viewport" content="width=device-width,initial-scale=1"><title>Photo produit</title><img src="${src}" style="display:block;max-width:100%;max-height:100vh;margin:auto">`);w.document.close()}}
