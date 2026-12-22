@@ -250,7 +250,7 @@ body{background:var(--bg)}
   <button class="intro-skip" id="introSkip" type="button">Passer</button>
 </div>
 <div id="app"></div>
-<script>(()=>{const intro=document.getElementById("intro3d");if(!intro)return;const skip=()=>{intro.classList.add("hide");window.setTimeout(()=>intro.remove(),580)};if(location.hash==="#admin"||sessionStorage.getItem("cm_intro_seen")){intro.remove();return}sessionStorage.setItem("cm_intro_seen","1");intro.addEventListener("click",skip,{once:true});const reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;window.setTimeout(skip,reduce?350:10000)})();</script>
+<script>(()=>{const intro=document.getElementById("intro3d");if(!intro)return;const skip=()=>{intro.classList.add("hide");window.setTimeout(()=>intro.remove(),580)};if(location.hash==="#admin"||sessionStorage.getItem("cm_intro_seen")){intro.remove();return}sessionStorage.setItem("cm_intro_seen","1");intro.addEventListener("click",skip,{once:true});const reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;window.setTimeout(skip,reduce?350:2500)})();</script>
 <nav class="tabs" id="tabs" aria-label="Navigation"></nav>
 <dialog id="dp"><div class="sh" id="dpb"></div></dialog>
 <dialog id="dc"><div class="sh" id="dcb"></div></dialog>
