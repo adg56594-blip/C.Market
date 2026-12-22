@@ -94,17 +94,6 @@ body{background:var(--bg)}
 .hero-art{min-height:260px;border-radius:24px;background:radial-gradient(circle at 50% 40%,#e7f3ff 0,#b8d8ff 32%,#1b5eaa 100%);display:grid;place-items:center;position:relative;overflow:hidden;box-shadow:0 22px 55px rgba(11,57,119,.18)}
 .hero-art:before,.hero-art:after{content:"";position:absolute;border:1px solid rgba(255,255,255,.45);border-radius:50%;width:210px;height:210px;transform:rotateX(68deg)}
 .hero-art:after{width:270px;height:270px;transform:rotateY(68deg)}
-.hero-symbol{font-size:100px;color:white;text-shadow:0 8px 35px rgba(5,35,80,.45);animation:celesteFloat 5s ease-in-out infinite;z-index:1}
-@keyframes celesteFloat{0%,100%{transform:translateY(0) rotateY(-12deg)}50%{transform:translateY(-13px) rotateY(12deg)}}
-.intro3d{position:fixed;inset:0;z-index:50;background:radial-gradient(ellipse at center,#164f91 0,#071b38 72%);display:grid;place-items:center;color:white;transition:opacity .8s ease,visibility .8s ease}
-.intro3d.hide{opacity:0;visibility:hidden;pointer-events:none}
-.intro-core{display:grid;justify-items:center;gap:14px;text-align:center;perspective:900px}
-.intro-orb{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 32% 25%,#fff 0,#b9dcff 12%,#3986d6 42%,#092c62 76%);box-shadow:0 0 35px #8cc8ff,0 0 100px rgba(86,164,255,.6);animation:orbTurn 2.8s ease-in-out both}
-.intro-cross{font-size:76px;line-height:1;color:#fff;text-shadow:0 0 22px #fff;transform:translateZ(45px)}
-.intro-name{font:700 clamp(25px,6vw,38px) "Playfair Display",serif;letter-spacing:.12em}
-.intro-tag{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:#c7e2ff}
-@keyframes orbTurn{0%{transform:rotateY(-180deg) scale(.2);opacity:0}65%{transform:rotateY(18deg) scale(1.08);opacity:1}100%{transform:rotateY(0) scale(1)}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.intro-orb,.hero-symbol{animation:none}.intro3d{transition:none}}
 
 
 /* Emblème céleste et ouverture arc-en-ciel 3D */
@@ -205,22 +194,53 @@ body{background:var(--bg)}
 .sp .order-card button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 @media(max-width:560px){.sp .order-tabs{margin-left:-2px;margin-right:-2px}.sp .order-tabs button{padding:10px 12px;font-size:12px}}
 
-/* Ouverture lisible, compacte et immédiatement accessible */
-.intro3d{background:radial-gradient(ellipse at center,#fff 0,#eaf4ff 52%,#c4def9 100%);color:#0b3977;overflow:hidden;padding:24px;cursor:pointer}
-.intro-core{position:relative;z-index:2;gap:10px;max-width:440px}
-.rainbow-stage{width:min(74vw,300px);max-height:44vh;aspect-ratio:1;position:relative;display:grid;place-items:center}
-.rainbow-mark{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 12px 22px rgba(11,57,119,.18));animation:emblemReveal 1.2s cubic-bezier(.2,.8,.2,1) both}
-.intro-name{color:#0b3977}
-.intro-tag{color:#355c8a;font-weight:700}
-.intro-skip{margin-top:12px;font-size:12px;color:#54749c;opacity:.85}
-@keyframes emblemReveal{0%{opacity:0;transform:scale(.9)}100%{opacity:1;transform:scale(1)}}
-@media(prefers-reduced-motion:reduce){.rainbow-mark,.hero-emblem{animation:none}.intro3d{transition:none}}
+/* Animation d'ouverture 3D CÉLESTE MARKET */
+.intro3d{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 42%,#1c64c4 0%,#0b3470 52%,#04142d 100%);color:#fff;cursor:pointer;overflow:hidden;transition:opacity .55s ease,transform .55s ease,visibility .55s ease}
+.intro3d.hide{opacity:0;transform:scale(1.06);visibility:hidden;pointer-events:none}
+.intro3d:before{content:"";position:absolute;width:460px;height:460px;border-radius:50%;background:radial-gradient(circle,rgba(120,185,255,.28) 0%,rgba(22,163,74,.10) 45%,transparent 72%);filter:blur(8px);animation:introGlow 2.8s ease-in-out infinite alternate;pointer-events:none}
+.intro-core{position:relative;z-index:2;display:grid;justify-items:center;gap:14px;text-align:center;perspective:1100px}
+.stage3d{position:relative;width:min(70vw,280px);height:min(70vw,280px);max-height:42vh;max-width:42vh;display:grid;place-items:center;transform-style:preserve-3d}
+.orbit3d{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(255,255,255,.28);transform-style:preserve-3d;box-shadow:0 0 18px rgba(125,195,255,.22)}
+.orbit3d.a{animation:spinA 5s linear infinite}
+.orbit3d.b{inset:10%;border-color:rgba(34,197,94,.45);animation:spinB 6.5s linear infinite}
+.orbit3d.a:after{content:"";position:absolute;top:-5px;left:50%;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#22c55e;box-shadow:0 0 14px #4ade80,0 0 28px rgba(34,197,94,.7)}
+.orbit3d.b:after{content:"";position:absolute;bottom:-4px;left:50%;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#fff;box-shadow:0 0 12px #bae6fd}
+.medallion3d{position:relative;width:58%;height:58%;border-radius:30px;padding:10%;background:linear-gradient(145deg,#fff 0%,#e8f3ff 100%);display:grid;place-items:center;overflow:hidden;border:2px solid rgba(255,255,255,.92);box-shadow:0 22px 45px rgba(2,12,32,.55),0 0 42px rgba(110,180,255,.35),inset 0 -6px 14px rgba(11,57,119,.12);transform-style:preserve-3d;animation:medalEnter 1.5s cubic-bezier(.18,.88,.24,1.12) both,medalFloat 3.4s ease-in-out 1.5s infinite}
+.medallion3d img{width:100%;height:100%;object-fit:contain;transform:translateZ(20px)}
+.medallion3d:after{content:"";position:absolute;inset:-40% -60%;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.78) 50%,transparent 62%);transform:translateX(-70%);animation:medalGlint 1.3s ease .45s both;pointer-events:none}
+.shadow3d{position:absolute;bottom:2%;width:52%;height:18px;border-radius:50%;background:radial-gradient(ellipse,rgba(2,12,32,.58) 0%,transparent 72%);filter:blur(4px);animation:shadowPulse 3.4s ease-in-out infinite}
+.intro-name{font:700 clamp(26px,6.5vw,40px) "Playfair Display",Georgia,serif;letter-spacing:.1em;color:#fff;margin-top:4px;text-shadow:0 6px 24px rgba(2,12,32,.5);animation:introText .75s cubic-bezier(.2,.8,.2,1) .35s both}
+.intro-tag{display:inline-block;padding:6px 16px;border-radius:999px;background:linear-gradient(135deg,#22c55e,#15803d);color:#fff;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;box-shadow:0 8px 22px rgba(21,128,61,.45);animation:introText .75s cubic-bezier(.2,.8,.2,1) .55s both}
+.intro-skip{margin-top:14px;font-size:12px;color:rgba(219,234,254,.78);animation:introText .6s ease .8s both}
+@keyframes medalEnter{0%{opacity:0;transform:rotateY(-115deg) rotateX(24deg) scale(.5)}62%{opacity:1;transform:rotateY(14deg) rotateX(-6deg) scale(1.04)}100%{opacity:1;transform:rotateY(0) rotateX(0) scale(1)}}
+@keyframes medalFloat{0%,100%{transform:translateY(0) rotateY(-5deg) rotateX(3deg)}50%{transform:translateY(-9px) rotateY(5deg) rotateX(-3deg)}}
+@keyframes medalGlint{to{transform:translateX(70%)}}
+@keyframes spinA{from{transform:rotateX(72deg) rotateY(-18deg) rotateZ(0)}to{transform:rotateX(72deg) rotateY(-18deg) rotateZ(360deg)}}
+@keyframes spinB{from{transform:rotateX(68deg) rotateY(24deg) rotateZ(360deg)}to{transform:rotateX(68deg) rotateY(24deg) rotateZ(0)}}
+@keyframes shadowPulse{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(.82);opacity:.5}}
+@keyframes introGlow{from{transform:scale(.92);opacity:.75}to{transform:scale(1.08);opacity:1}}
+@keyframes introText{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.intro3d,.intro3d:before,.orbit3d,.medallion3d,.medallion3d:after,.shadow3d,.intro-name,.intro-tag,.intro-skip{animation:none!important}.intro3d{transition:none}}
 </style>
 </head>
 <body>
-<div class="intro3d" id="intro3d" aria-label="Ouverture Céleste Market"><div class="intro-core"><div class="rainbow-stage"><img class="rainbow-mark" src="embleme-celeste.svg" alt="Emblème de l’Église du Christianisme Céleste"></div><div class="intro-name">CÉLESTE MARKET</div><div class="intro-tag">La boutique du Christianisme Céleste</div><div class="intro-skip">Touchez pour accéder directement</div></div></div>
+<div class="intro3d" id="intro3d" aria-label="Ouverture 3D Céleste Market">
+  <div class="intro-core">
+    <div class="stage3d" aria-hidden="true">
+      <div class="shadow3d"></div>
+      <div class="orbit3d a"></div>
+      <div class="orbit3d b"></div>
+      <div class="medallion3d">
+        <img src="embleme-celeste.svg" alt="Emblème de l’Église du Christianisme Céleste">
+      </div>
+    </div>
+    <div class="intro-name">CÉLESTE MARKET</div>
+    <div class="intro-tag">La boutique du Christianisme Céleste</div>
+    <div class="intro-skip">Touchez pour accéder directement</div>
+  </div>
+</div>
 <div id="app"></div>
-<script>(()=>{const intro=document.getElementById("intro3d");if(!intro)return;const skip=()=>{intro.classList.add("hide");window.setTimeout(()=>intro.remove(),450)};if(location.hash==="#admin"||sessionStorage.getItem("cm_intro_seen")){intro.remove();return}sessionStorage.setItem("cm_intro_seen","1");intro.addEventListener("click",skip,{once:true});const reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;window.setTimeout(skip,reduce?350:1800)})();</script>
+<script>(()=>{const intro=document.getElementById("intro3d");if(!intro)return;const skip=()=>{intro.classList.add("hide");window.setTimeout(()=>intro.remove(),580)};if(location.hash==="#admin"||sessionStorage.getItem("cm_intro_seen")){intro.remove();return}sessionStorage.setItem("cm_intro_seen","1");intro.addEventListener("click",skip,{once:true});const reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;window.setTimeout(skip,reduce?350:2500)})();</script>
 <nav class="tabs" id="tabs" aria-label="Navigation"></nav>
 <dialog id="dp"><div class="sh" id="dpb"></div></dialog>
 <dialog id="dc"><div class="sh" id="dcb"></div></dialog>
