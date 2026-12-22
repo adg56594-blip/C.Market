@@ -432,6 +432,6 @@ if(inv&&/^[A-Za-z0-9_-]{32,128}$/.test(inv)){sessionStorage.setItem("cm_invite",
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;if(view!=="admin")render()});
 window.addEventListener("appinstalled",()=>{deferred=null;render()});
 if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
-if(location.hash==="#admin")view="admin";
+if(location.hash==="#admin")view="admin";else if(new URLSearchParams(location.search).has("suivi"))view="orders";
 window.addEventListener("hashchange",()=>{if(location.hash==="#admin"){view="admin";render()}});
 render();loadCatalog().then(()=>{const shared=new URLSearchParams(location.search).get("produit");if(shared&&prod(shared))openProd(shared)});loadDeliverySettings();
