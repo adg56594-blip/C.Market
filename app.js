@@ -59,10 +59,10 @@ function render(){
  else if(view==="orders")ordersView();
  else adminView()}
 let deferred=null;
-const head=()=>`<header class="top"><div class="brand"><img class="brand-mark" src="embleme-celeste.svg" alt="Emblème céleste"><div><b>CÉLESTE MARKET</b><span>La boutique du Christianisme Céleste</span></div></div>${deferred?'<button class="btn alt sm" data-a="install">Installer l’application</button>':""}</header>`;
+const head=()=>`<header class="top"><div class="brand"><img class="brand-mark" src="embleme-celeste-officiel.webp" alt="Emblème officiel du Christianisme Céleste"><div><b>CÉLESTE MARKET</b><span>La boutique du Christianisme Céleste</span></div></div>${deferred?'<button class="btn alt sm" data-a="install">Installer l’application</button>':""}</header>`;
 function shopHTML(){
  const fav=view==="fav";
- return head()+`<div class="wrap">${fav?"<h2>Mes favoris</h2>":`<section class="hero"><div><h1>La foi, la tradition et l’élégance réunies.</h1><p>Retrouvez les articles du Christianisme Céleste : vêtements liturgiques, parfums, accessoires, bougies, pagnes et bien plus encore. Commandez simplement, sans créer de compte.</p><a class="btn" href="#cat">Découvrir les catégories</a></div><div class="hero-art" aria-label="Emblème du Christianisme Céleste"><img class="hero-emblem" src="embleme-celeste.svg" alt="Emblème du Christianisme Céleste"></div></section>`}
+ return head()+`<div class="wrap">${fav?"<h2>Mes favoris</h2>":`<section class="hero"><div><h1>La foi, la tradition et l’élégance réunies.</h1><p>Retrouvez les articles du Christianisme Céleste : vêtements liturgiques, parfums, accessoires, bougies, pagnes et bien plus encore. Commandez simplement, sans créer de compte.</p><a class="btn" href="#cat">Découvrir les catégories</a></div><div class="hero-art" aria-label="Emblème du Christianisme Céleste"><img class="hero-emblem" src="embleme-celeste-officiel.webp" alt="Emblème officiel du Christianisme Céleste"></div></section>`}
  <input class="srch" id="s" type="search" placeholder="Rechercher un article céleste…" aria-label="Rechercher" value="${esc(q)}">
  ${fav?"":`<div class="chips" id="cat">${["Tout",...Object.values(STORE_CATS)].map(c=>`<button data-a="cat" data-v="${c}" aria-pressed="${c===cat}">${c}</button>`).join("")}</div>`}
  <div class="grid" id="grid"></div></div>`}
