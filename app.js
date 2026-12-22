@@ -39,6 +39,7 @@ async function loadCatalog(){
   if(!s.empty){P=s.docs.map(d=>fromDoc(d.id,d.data())).filter(p=>Object.prototype.hasOwnProperty.call(CATS,p.category));live=true}}catch(e){console.warn("Catalogue Firestore indisponible",e)}
  catalogLoading=false;
  if(view==="shop"||view==="fav")render()}
+async function loadDeliverySettings(){if(!db)return;try{const snap=await getDoc(doc(db,"store_settings","delivery"));if(snap.exists()&&snap.data().zones){for(const key of Object.keys(DELIVERY_ZONES)){const z=snap.data().zones[key];if(z&&Number.isFinite(Number(z.feeFcfa))&&typeof z.eta==="string")deliverySettings[key]={feeFcfa:Math.max(0,Math.min(500000,Math.round(Number(z.feeFcfa)))),eta:z.eta.slice(0,100)}}}}catch(e){console.warn("Paramètres de livraison non chargés",e)}}
 const prod=id=>P.find(p=>p.id===id);
 
 /* ---------- état boutique ---------- */
@@ -219,9 +220,11 @@ function adminView(){
  if(!A.unlocked){
   root.innerHTML=!v?`<div class="center"><div class="logo"><img src="embleme-celeste.svg" alt="Emblème céleste"></div><h2>Créer le coffre-fort</h2><p class="mut">Choisissez un code secret (6 caractères minimum). Il sera demandé à chaque ouverture de l’espace admin sur cet appareil.</p><label class="fld">Code secret administrateur<input id="c1" type="password" autocomplete="new-password"></label><label class="fld">Confirmer le code secret<input id="c2" type="password" autocomplete="new-password"></label>${msg}<button class="btn" data-a="vault">Activer le coffre-fort</button><button class="btn alt" data-a="logout">Se déconnecter</button></div>`
   :`<div class="center"><div class="logo"><img src="embleme-celeste.svg" alt="Emblème céleste"></div><h2>Espace verrouillé</h2><label class="fld">Code secret<input id="c1" type="password" autocomplete="current-password"></label>${msg}<button class="btn" data-a="unlock">Déverrouiller</button><button class="btn alt" data-a="logout">Se déconnecter</button></div>`;return}
- const tb=[["dashboard","Tableau de bord"],["orders","Nouvelles commandes"],["follow","Suivi"],["history","Historique"],["prod","Produits"],["reviews","Avis clients"],...(A.isSuper?[["inv","Invitations"]]:[])];
+ const tb=[["dashboard","Tableau de bord"],["orders","Nouvelles commandes"],["follow","Suivi"],["history","Historique"],["prod","Produits"],["reviews","Avis clients"],["delivery","Livraison"],...(A.isSuper?[["inv","Invitations"]]:[])];
  root.innerHTML=who+`<button class="btn alt sm" data-a="notifications">${A.pushEnabled?"Notifications activées":"Activer les notifications"}</button><button class="btn alt sm" data-a="lock">Verrouiller</button><button class="btn alt sm" data-a="logout">Déconnexion</button></div><div class="wrap"><div class="chips">${tb.map(t=>`<button data-a="atab" data-v="${t[0]}" aria-pressed="${A.tab===t[0]}">${t[1]}</button>`).join("")}<button data-a="cur" aria-label="Changer de devise">Devise : ${cur==="FCFA"?"FCFA":"EUR"}</button></div>${msg}<div id="ab"></div></div>`;
- if(A.tab==="prod")prodTab();else if(A.tab==="reviews")reviewsTab();else if(["dashboard","orders","follow","history"].includes(A.tab))ordTab();else invTab()}
+ if(A.tab==="prod")prodTab();else if(A.tab==="reviews")reviewsTab();else if(A.tab==="delivery")deliveryTab();else if(["dashboard","orders","follow","history"].includes(A.tab))ordTab();else invTab()}
+async function deliveryTab(){const b=$("#ab");b.innerHTML=`<article class="ord"><h3>Tarifs et délais de livraison</h3><p class="mut">Définissez les frais en FCFA et le délai annoncé pour chaque zone. Ces valeurs seront affichées aux clients au moment de la commande.</p>${Object.entries(DELIVERY_ZONES).map(([key,label])=>`<h4>${label}</h4><label class="fld">Frais (FCFA)<input id="delivery-fee-${key}" type="number" min="0" max="500000" step="100" value="${Number(deliverySettings[key]?.feeFcfa)||0}"></label><label class="fld">Délai annoncé<input id="delivery-eta-${key}" maxlength="100" value="${esc(deliverySettings[key]?.eta||"À confirmer par WhatsApp")}"></label>`).join("")}<p class="err" id="deliveryError"></p><button class="btn" data-a="savedelivery">Enregistrer les tarifs et délais</button></article>`}
+async function saveDeliverySettings(){const next={};for(const [key,label] of Object.entries(DELIVERY_ZONES)){const fee=Number($("#delivery-fee-"+key)?.value),eta=$("#delivery-eta-"+key)?.value.trim()||"";if(!Number.isInteger(fee)||fee<0||fee>500000||eta.length<2||eta.length>100){$("#deliveryError").textContent="Vérifiez les frais et le délai de chaque zone.";return}next[key]={feeFcfa:fee,eta}}try{await setDoc(doc(db,"store_settings","delivery"),{zones:next,updatedAt:serverTimestamp(),updatedBy:A.user.uid});deliverySettings=next;A.msg="Tarifs et délais de livraison enregistrés.";render()}catch(e){$("#deliveryError").textContent="Enregistrement refusé : "+(e.code||"vérifiez les règles Firestore")}}
 async function prodTab(){
  const b=$("#ab");b.innerHTML=`<button class="btn" data-a="newp">+ Ajouter un article</button><p class="mut" id="pl">Chargement…</p>`;
  try{const s=A.isSuper?await getDocs(collection(db,"products")):await getDocs(query(collection(db,"products"),where("active","==",true)));A.products=s.docs.map(d=>fromDoc(d.id,d.data())).filter(p=>Object.prototype.hasOwnProperty.call(CATS,p.category))}catch(e){A.msg="Lecture des produits refusée.";A.products=[]}
@@ -382,6 +385,7 @@ document.addEventListener("click",async e=>{
  else if(a==="zoom"){const src=el.getAttribute("src"),w=window.open("","_blank");if(w){w.document.write(`<meta name="viewport" content="width=device-width,initial-scale=1"><title>Photo produit</title><img src="${src}" style="display:block;max-width:100%;max-height:100vh;margin:auto">`);w.document.close()}}
  else if(a==="shareprod"){const url=location.origin+location.pathname+"?produit="+encodeURIComponent(id);if(navigator.share)navigator.share({title:"CÉLESTE MARKET",text:"Découvrez cet article sur CÉLESTE MARKET",url}).catch(()=>{});else navigator.clipboard?.writeText(url).then(()=>{el.textContent="Lien copié"}).catch(()=>{el.textContent=url})}
  else if(a==="exportcsv")exportOrdersCsv();
+ else if(a==="savedelivery")saveDeliverySettings();
  else if(a==="submitreview")submitProductReview(id);
  else if(a==="approvereview")moderateReview(id,v,true);
  else if(a==="deletereview")moderateReview(id,v,false);
@@ -418,7 +422,7 @@ document.addEventListener("click",async e=>{
  else if(a==="mkinv")mkInv();
  else if(a==="revoke"){try{await updateDoc(doc(db,"admin_invites",id),{revoked:true});invTab()}catch{A.msg="Révocation refusée.";render()}}
  else if(a==="copy"){try{await navigator.clipboard.writeText(A.link);el.textContent="Lien copié"}catch{el.textContent="Copie impossible : sélectionnez le lien"}}});
-document.addEventListener("change",async e=>{const el=e.target;if(el.dataset.a==="status"){if(await setStatus(el.dataset.id,el.value,el.value==="RECU_EMIS"))ordTab()}if(el.name==="paymentPlan"){const box=$("#installmentBox");if(box)box.style.display=el.value==="INSTALLMENTS"?"block":"none"}});
+document.addEventListener("change",async e=>{const el=e.target;if(el.dataset.a==="status"){if(await setStatus(el.dataset.id,el.value,el.value==="RECU_EMIS"))ordTab()}if(el.name==="paymentPlan"){const box=$("#installmentBox");if(box)box.style.display=el.value==="INSTALLMENTS"?"block":"none"}if(el.id==="deliveryZone"){deliveryZone=el.value;const t=totals(),quote=$("#deliveryQuote"),sum=$("#checkoutSums");if(quote)quote.textContent="Frais : "+(t.dl?F(t.dl):"Offerte")+" · Délai : "+(deliverySettings[deliveryZone]?.eta||"À confirmer");if(sum)sum.innerHTML=sums(t)}});
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.classList?.contains("card"))openProd(e.target.dataset.id)});
 $$("dialog").forEach(d=>d.addEventListener("click",e=>{if(e.target===d){d.close();done=null}}));
 
@@ -430,4 +434,4 @@ window.addEventListener("appinstalled",()=>{deferred=null;render()});
 if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 if(location.hash==="#admin")view="admin";
 window.addEventListener("hashchange",()=>{if(location.hash==="#admin"){view="admin";render()}});
-render();loadCatalog().then(()=>{const shared=new URLSearchParams(location.search).get("produit");if(shared&&prod(shared))openProd(shared)});
+render();loadCatalog().then(()=>{const shared=new URLSearchParams(location.search).get("produit");if(shared&&prod(shared))openProd(shared)});loadDeliverySettings();
