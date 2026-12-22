@@ -381,7 +381,7 @@ document.addEventListener("click",async e=>{
  if(a==="go"){view=v;if(v!=="admin"&&location.hash==="#admin")history.replaceState(null,"",location.pathname+location.search);if(v!=="admin")A.msg="";render();window.scrollTo(0,0)}
  else if(a==="page"){infoPage=v;view="info";render();window.scrollTo(0,0)}
  else if(a==="open")openProd(id);
- else if(a==="photo"){sel.imageIndex=i;drawProd()}
+ else if(a==="photo"){sel.imageIndex=i;drawProd();loadProductReviews(sel.id)}
  else if(a==="zoom"){const src=el.getAttribute("src"),w=window.open("","_blank");if(w){w.document.write(`<meta name="viewport" content="width=device-width,initial-scale=1"><title>Photo produit</title><img src="${src}" style="display:block;max-width:100%;max-height:100vh;margin:auto">`);w.document.close()}}
  else if(a==="shareprod"){const url=location.origin+location.pathname+"?produit="+encodeURIComponent(id);if(navigator.share)navigator.share({title:"CÉLESTE MARKET",text:"Découvrez cet article sur CÉLESTE MARKET",url}).catch(()=>{});else navigator.clipboard?.writeText(url).then(()=>{el.textContent="Lien copié"}).catch(()=>{el.textContent=url})}
  else if(a==="exportcsv")exportOrdersCsv();
@@ -392,7 +392,7 @@ document.addEventListener("click",async e=>{
  else if(a==="fav"){e.stopPropagation();favs=favs.includes(id)?favs.filter(x=>x!==id):[...favs,id];save();grid()}
  else if(a==="cat"){cat=v;render()}
  else if(a==="close"){["dp","dc","df"].forEach(d=>$("#"+d).open&&$("#"+d).close());done=null}
- else if(a==="sz"){sel.sz=v;drawProd()}else if(a==="col"){sel.col=v;drawProd()}
+ else if(a==="sz"){sel.sz=v;drawProd();loadProductReviews(sel.id)}else if(a==="col"){sel.col=v;drawProd();loadProductReviews(sel.id)}
  else if(a==="add"){const p=prod(sel.id),l=cart.find(x=>x.id===sel.id&&x.sz===sel.sz&&x.col===sel.col),next=(l?.q||0)+1;if(p.sizes.length&&!sel.sz){$("#pe").textContent="Choisissez une taille ou un modèle.";return}if(next>50){$("#pe").textContent="La quantité maximale par ligne est de 50.";return}if(Number.isInteger(p.stockQuantity)&&cart.filter(x=>x.id===p.id).reduce((sum,x)=>sum+x.q,0)+1>p.stockQuantity){$("#pe").textContent="La quantité disponible en stock est insuffisante.";return}if(sel.sz&&Number.isInteger(p.sizeStock?.[sel.sz])&&cart.filter(x=>x.id===p.id&&x.sz===sel.sz).reduce((sum,x)=>sum+x.q,0)+1>p.sizeStock[sel.sz]){$("#pe").textContent="Stock insuffisant pour cette taille.";return}l?l.q++:cart.push({id:sel.id,sz:sel.sz,col:sel.col,q:1});save();$("#dp").close();view="cart";render()}
  else if(a==="qp"){const p=prod(cart[i].id);if(cart[i].q>=50){alert("La quantité maximale par ligne est de 50.");return}if(Number.isInteger(p?.stockQuantity)&&cart.filter(x=>x.id===p.id).reduce((sum,x)=>sum+x.q,0)>=p.stockQuantity){alert("Stock disponible insuffisant.");return}if(cart[i].sz&&Number.isInteger(p?.sizeStock?.[cart[i].sz])&&cart.filter(x=>x.id===p.id&&x.sz===cart[i].sz).reduce((sum,x)=>sum+x.q,0)>=p.sizeStock[cart[i].sz]){alert("Stock insuffisant pour cette taille.");return}cart[i].q++;save();render()}else if(a==="qm"){cart[i].q>1?cart[i].q--:cart.splice(i,1);save();render()}
  else if(a==="rm"){cart.splice(i,1);save();render()}else if(a==="clear"){cart=[];promo=null;save();render()}
