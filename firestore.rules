@@ -240,7 +240,7 @@ service cloud.firestore {
           'name', 'subtitle', 'category', 'priceEur', 'originalPriceEur',
           'badge', 'fabric', 'description', 'careNote', 'sizes',
           'colorNames', 'colorHexes', 'outOfStockSizes',
-          'presetImageKey', 'imageData', 'imageUrl', 'extraImages', 'stockQuantity', 'ratingAvg', 'reviewCount', 'ratingAvg', 'reviewCount',
+          'presetImageKey', 'imageData', 'imageUrl', 'extraImages', 'stockQuantity', 'ratingAvg', 'reviewCount',
           'inStock', 'active', 'createdBy', 'createdAt', 'updatedAt'
         ])
         && request.resource.data.createdBy == request.auth.uid
@@ -258,7 +258,7 @@ service cloud.firestore {
           'name', 'subtitle', 'category', 'priceEur', 'originalPriceEur',
           'badge', 'fabric', 'description', 'careNote', 'sizes',
           'colorNames', 'colorHexes', 'outOfStockSizes',
-          'presetImageKey', 'imageData', 'imageUrl', 'extraImages', 'stockQuantity',
+          'presetImageKey', 'imageData', 'imageUrl', 'extraImages', 'stockQuantity', 'ratingAvg', 'reviewCount',
           'inStock', 'active', 'updatedAt'
         ]);
 
