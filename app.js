@@ -247,7 +247,7 @@ async function saveP(id){
  if(existing?.originalPriceEur)d.originalPriceEur=existing.originalPriceEur;
  if(existing?.badge)d.badge=existing.badge;
  if(existing?.imageUrl)d.imageUrl=existing.imageUrl;
- const files=[...$("#f-file").files].slice(0,5);if(files.length){try{const photos=[];for(const file of files){const o=await compress(file);if(!o)return err("Une photo est trop lourde : choisissez des images plus petites.");photos.push(o)}d.imageData=photos[0];if(photos.length>1)d.extraImages=photos.slice(1);else delete d.extraImages;delete d.imageUrl}catch{return err("Une photo est illisible.")}}else if(existing?.images?.length>1){d.extraImages=existing.images.slice(1).map(x=>x.replace(/^data:image\\/jpeg;base64,/,""))}
+ const files=[...$("#f-file").files].slice(0,5);if(files.length){try{const photos=[];for(const file of files){const o=await compress(file);if(!o)return err("Une photo est trop lourde : choisissez des images plus petites.");photos.push(o)}d.imageData=photos[0];if(photos.length>1)d.extraImages=photos.slice(1);else delete d.extraImages;delete d.imageUrl}catch{return err("Une photo est illisible.")}}else if(existing?.images?.length>1){d.extraImages=existing.images.slice(1).map(x=>x.replace(/^data:image\/jpeg;base64,/,""))}
  try{
   if(id){d.presetImageKey=(existing?.preset&&existing.preset.length>=2?existing.preset:"veste_lin");await updateDoc(doc(db,"products",id),d)}
   else{d.presetImageKey="veste_lin";d.inStock=true;d.active=true;d.createdBy=A.user.uid;d.createdAt=serverTimestamp();await setDoc(doc(db,"products",rid(8)+"-"+name.toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,40).replace(/^-+|-+$/g,"")),d)}
