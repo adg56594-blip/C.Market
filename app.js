@@ -279,7 +279,7 @@ async function enableAdminNotifications(){
   if(!token)throw new Error("token-empty");
   const tokenId=await sha(token);
   await setDoc(doc(db,"admin_push_tokens",tokenId),{uid:A.user.uid,token,enabled:true,updatedAt:serverTimestamp(),userAgent:navigator.userAgent.slice(0,180)},{merge:true});
-  A.pushEnabled=true;A.msg="Notifications activées sur cet appareil. Vous recevrez les alertes lorsque le service d’envoi sera configuré.";render();
+  A.pushEnabled=true;A.msg="";render();
  }catch(e){A.msg="Activation impossible : "+(e.code||e.message||"vérifiez la configuration Firebase et les règles Firestore.");render()}
 }
 async function loadAdminOrders(){
