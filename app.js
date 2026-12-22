@@ -253,23 +253,25 @@ async function loadAdminPushState(){
  try{const s=await getDocs(query(collection(db,"admin_push_tokens"),where("uid","==",A.user.uid),limit(100)));A.pushEnabled=s.docs.some(d=>d.data().enabled===true)}catch(e){console.warn("État des notifications indisponible",e);A.pushEnabled=false}
 }
 async function enableAdminNotifications(){
+ A.msg="";
  if(A.pushEnabled){
-  try{const s=await getDocs(query(collection(db,"admin_push_tokens"),where("uid","==",A.user.uid)));
+  try{
+   const s=await getDocs(query(collection(db,"admin_push_tokens"),where("uid","==",A.user.uid)));
    for(const d of s.docs)if(d.data().enabled===true)await updateDoc(d.ref,{enabled:false,updatedAt:serverTimestamp()});
-   A.pushEnabled=false;A.msg="Notifications désactivées pour votre compte administrateur.";render();return;
-  }catch(e){A.msg="Désactivation impossible : "+(e.code||e.message||"vérifiez les règles Firestore.");render();return}
+   A.pushEnabled=false;render();return;
+  }catch(e){render();return}
  }
- if(!("Notification" in window)||!("serviceWorker" in navigator)||!("PushManager" in window)){A.msg="Les notifications ne sont pas prises en charge par ce navigateur.";render();return}
- if(!FirebaseVapidKey||FirebaseVapidKey.includes("REMPLACER")){A.msg="La clé VAPID publique doit d’abord être configurée dans firebase-config.js.";render();return}
+ if(!("Notification" in window)||!("serviceWorker" in navigator)||!("PushManager" in window)){render();return}
+ if(!FirebaseVapidKey||FirebaseVapidKey.includes("REMPLACER")){render();return}
  try{
-  const permission=await Notification.requestPermission();if(permission!=="granted"){A.msg="Autorisez les notifications dans les paramètres du navigateur.";render();return}
+  const permission=await Notification.requestPermission();if(permission!=="granted"){render();return}
   const reg=await navigator.serviceWorker.getRegistration()||await navigator.serviceWorker.register("./sw.js");
   const messaging=getMessaging();const token=await getToken(messaging,{vapidKey:FirebaseVapidKey,serviceWorkerRegistration:reg});
   if(!token)throw new Error("token-empty");
   const tokenId=await sha(token);
   await setDoc(doc(db,"admin_push_tokens",tokenId),{uid:A.user.uid,token,enabled:true,updatedAt:serverTimestamp(),userAgent:navigator.userAgent.slice(0,180)},{merge:true});
-  A.pushEnabled=true;A.msg="Notifications activées pour votre compte sur cet appareil.";render();
- }catch(e){A.msg="Activation impossible : "+(e.code||e.message||"vérifiez la configuration Firebase et les règles Firestore.");render()}
+  A.pushEnabled=true;render();
+ }catch(e){render()}
 }
 async function loadAdminOrders(){
  try{const s=await getDocs(query(collection(db,"store_orders"),orderBy("createdAt","desc"),limit(500)));A.orders=s.docs.map(d=>({id:d.id,...d.data()}));return true}
