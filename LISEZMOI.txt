@@ -7,7 +7,8 @@ INSTALLER CÉLESTE MARKET COMME UNE APPLICATION (sans magasin d'applications)
 L'icône CÉLESTE MARKET apparaît alors avec les autres applications.
 
 CE QUE CONTIENT LE DOSSIER
-- index.html, app.js : le site (boutique, panier, commandes WhatsApp, espace admin)
+- index.html, app.js : boutique, panier, commandes WhatsApp, suivi, avis, gestion des stocks et espace admin
+- functions/[[path]].js : aperçus de partage WhatsApp/Facebook par produit sur Cloudflare Pages
 - firebase-config.js : à remplir (étape 1)
 - Photos produits : à ajouter depuis l’espace administrateur
 - manifest.webmanifest, sw.js, icons/ : installation comme application
@@ -31,7 +32,8 @@ Option GitHub Pages :
 3. Settings > Pages > Source : "Deploy from a branch" > main > / (root).
 4. Votre site sera sur https://VOTRE-NOM.github.io/celeste-market-web/
 
-Les règles de sécurité Firestore de votre application s'appliquent aussi au site : rien à changer.
+IMPORTANT — RÈGLES FIRESTORE À PUBLIER
+Le fichier firestore.rules de ce dépôt a été adapté pour les stocks par taille, les avis vérifiés, les liens de suivi et les paramètres de livraison. Après validation de cette mise à jour, ouvrez Firebase Console > Firestore Database > Règles, remplacez les règles par le contenu du fichier firestore.rules, puis publiez-les. Ne publiez pas l’application avant les règles, sinon certaines nouvelles fonctions seront refusées.
 Le compte Google administrateur principal est celui qui figure dans firestore.rules.
 
 ESPACE ADMIN (adresse privée, invisible pour les clients)
@@ -39,8 +41,11 @@ ESPACE ADMIN (adresse privée, invisible pour les clients)
 - Connexion Google, puis code secret (coffre-fort, 6 caractères minimum).
   Le code est enregistré sur l'appareil utilisé (chaque appareil a son propre code).
   3 erreurs : blocage 30 secondes. 5 erreurs : blocage 5 minutes.
-- Produits : ajouter, modifier, photos, stock et options des articles, masquer, supprimer.
-- Commandes : statut, reçu officiel sur WhatsApp, impression.
+- Produits : ajouter, modifier, jusqu’à 5 photos, stock total et stock par taille, masquer, supprimer.
+- Livraison : configurer les frais et délais pour Cotonou, Abomey-Calavi, Porto-Novo et les autres zones.
+- Avis clients : seuls les clients ayant une commande livrée peuvent envoyer un avis ; l’administrateur doit l’approuver.
+- Commandes : statut, reçu officiel sur WhatsApp, impression, export CSV, rappels WhatsApp du solde et décrémentation du stock lors de la validation.
+- Suivi client : le lien secret reçu par WhatsApp permet de consulter le statut et les versements depuis un autre appareil.
 - Invitations : lien à usage unique (7 jours) pour ajouter un autre administrateur.
 - Bouton "Devise" : prix en FCFA ou en euros dans l'admin.
 
