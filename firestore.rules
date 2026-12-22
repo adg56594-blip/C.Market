@@ -499,7 +499,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll([
           'orderRef', 'status', 'paymentPlan', 'totalEur',
           'paidAmountEur', 'balanceEur', 'paymentStatus',
-          'paymentHistory', 'deliveryZone', 'deliveryEta', 'createdAt', 'updatedAt'
+          'paymentHistory', 'createdAt', 'updatedAt'
         ])
         && request.resource.data.keys().hasOnly([
           'orderRef', 'status', 'paymentPlan', 'totalEur',
