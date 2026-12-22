@@ -19,6 +19,7 @@ const hex=u=>[...u].map(b=>b.toString(16).padStart(2,"0")).join("");
 const sha=async t=>hex(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t))));
 const colHex=n=>"#"+(Number(n)&0xFFFFFF).toString(16).padStart(6,"0");
 const PROMOS={CMARKET10:10,SOLENE10:10,BIENVENUE15:15,ATELIER20:20};
+const DELIVERY_ZONES={COTONOU:"Cotonou",CALAVI:"Abomey-Calavi",PORTO_NOVO:"Porto-Novo",OTHER:"Autre ville / zone"};
 const PAY={WHATSAPP_PAY:["Lien de paiement WhatsApp","Carte bancaire ou Apple/Google Pay via lien sécurisé"],MOBILE_MONEY:["Mobile Money (MTN / Moov / Wave)","Paiement instantané, numéro communiqué sur WhatsApp"],CASH_ON_DELIVERY:["Paiement à la livraison","Espèces ou Mobile Money à réception"]};
 const ST={EN_ATTENTE_ADMIN:"En attente de validation",CONFIRMEE:"Commande validée",RECU_EMIS:"Reçu émis",EN_LIVRAISON:"En livraison",EXPEDIEE:"Expédiée",LIVREE:"Livrée"};
 
@@ -41,9 +42,9 @@ async function loadCatalog(){
 const prod=id=>P.find(p=>p.id===id);
 
 /* ---------- état boutique ---------- */
-let view="shop",cat="Tout",q="",sort="newest",cart=LS.get("cm_cart",[]),favs=LS.get("cm_favs",[]),promo=null,sel=null,step="cart",done=null,infoPage="faq";
+let view="shop",cat="Tout",q="",sort="newest",cart=LS.get("cm_cart",[]),favs=LS.get("cm_favs",[]),promo=null,sel=null,step="cart",done=null,infoPage="faq",deliveryZone="COTONOU",deliverySettings={COTONOU:{feeFcfa:Math.round(FEE*R),eta:"À confirmer par WhatsApp"},CALAVI:{feeFcfa:Math.round(FEE*R),eta:"À confirmer par WhatsApp"},PORTO_NOVO:{feeFcfa:Math.round(FEE*R),eta:"À confirmer par WhatsApp"},OTHER:{feeFcfa:Math.round(FEE*R),eta:"À confirmer par WhatsApp"}};
 const save=()=>{LS.set("cm_cart",cart);LS.set("cm_favs",favs)};
-const totals=()=>{const sub=cart.reduce((a,l)=>{const p=prod(l.id);return a+(p?p.priceEur*l.q:0)},0),pc=promo?PROMOS[promo]:0,ds=sub*pc/100,dl=sub===0||sub>=FREE?0:FEE;return{sub,pc,ds,dl,tot:sub-ds+dl}};
+const totals=()=>{const sub=cart.reduce((a,l)=>{const p=prod(l.id);return a+(p?p.priceEur*l.q:0)},0),pc=promo?PROMOS[promo]:0,ds=sub*pc/100,zoneFee=(Number(deliverySettings[deliveryZone]?.feeFcfa)||0)/R,dl=sub===0||sub>=FREE?0:zoneFee;return{sub,pc,ds,dl,tot:sub-ds+dl}};
 const cartCount=()=>cart.reduce((a,l)=>a+l.q,0);
 
 /* ---------- affichage principal ---------- */
@@ -103,16 +104,16 @@ function checkout(){
  const t=totals();
  $("#dcb").innerHTML=done?`<button class="x" data-a="close" aria-label="Fermer">✕</button><h2>Commande envoyée</h2><div class="ok">Votre récapitulatif <b>${esc(done)}</b> est prêt dans WhatsApp. Envoyez le message : CÉLESTE MARKET confirmera votre commande et vous enverra le reçu officiel.</div><button class="btn" data-a="close">Retour à la boutique</button>`:
  `<button class="x" data-a="close" aria-label="Fermer">✕</button><h2>Finaliser la commande</h2><p class="mut">Aucune inscription requise. CÉLESTE MARKET prépare votre reçu officiel et vous l’envoie sur WhatsApp.</p>
- <label class="fld">Nom *<input id="fn" autocomplete="family-name"></label><label class="fld">Prénom *<input id="fp" autocomplete="given-name"></label><label class="fld">Numéro WhatsApp * (ex : +229 98 18 47 59)<input id="fw" type="tel" autocomplete="tel"></label><label class="fld">Localisation / adresse de livraison *<input id="fa" autocomplete="street-address"></label><label class="fld">Note pour la boutique (facultatif)<textarea id="fo" rows="2"></textarea></label>
+ <label class="fld">Nom *<input id="fn" autocomplete="family-name"></label><label class="fld">Prénom *<input id="fp" autocomplete="given-name"></label><label class="fld">Numéro WhatsApp * (ex : +229 98 18 47 59)<input id="fw" type="tel" autocomplete="tel"></label><label class="fld">Ville / zone de livraison<select id="deliveryZone">${Object.entries(DELIVERY_ZONES).map(([k,label])=>`<option value="${k}" ${deliveryZone===k?"selected":""}>${label}</option>`).join("")}</select></label><p class="mut" id="deliveryQuote">Frais : ${F(Math.max(0,Number(deliverySettings[deliveryZone]?.feeFcfa)||0)/R)} · Délai : ${esc(deliverySettings[deliveryZone]?.eta||"À confirmer")}</p><label class="fld">Localisation / adresse de livraison *<input id="fa" autocomplete="street-address"></label><label class="fld">Note pour la boutique (facultatif)<textarea id="fo" rows="2"></textarea></label>
  <p class="lbl">Comment souhaitez-vous payer ?</p>
  <label class="pay"><input type="radio" name="paymentPlan" value="FULL" checked><span><b>Payer en totalité</b><small>Régler toute la commande en une seule fois.</small></span></label>
  <label class="pay"><input type="radio" name="paymentPlan" value="INSTALLMENTS"><span><b>Payer par tranches</b><small>Choisissez le montant de votre premier versement. Vous pourrez régler le solde progressivement.</small></span></label>
  <label class="fld" id="installmentBox" style="display:none">Montant de votre premier versement (FCFA)<input id="firstPay" type="number" min="100" step="100" inputmode="numeric" placeholder="Ex. 10 000"></label>
  <p class="lbl">Moyen de règlement</p>${Object.keys(PAY).map((k,i)=>`<label class="pay"><input type="radio" name="pay" value="${k}" ${i===0?"checked":""}><span><b>${PAY[k][0]}</b><small>${PAY[k][1]}</small></span></label>`).join("")}
- ${sums(t)}<p class="err" id="fe"></p><div class="stack"><button class="btn" data-a="send">Confirmer ma commande</button></div>`;
+ <div id="checkoutSums">${sums(t)}</div><p class="err" id="fe"></p><div class="stack"><button class="btn" data-a="send">Confirmer ma commande</button></div>`;
  if(!$("#dc").open)$("#dc").showModal()}
 async function send(){
- const v=id=>$(id).value.trim(),nom=v("#fn"),pre=v("#fp"),tel=v("#fw"),adr=v("#fa"),note=v("#fo");
+ const v=id=>$(id).value.trim(),nom=v("#fn"),pre=v("#fp"),tel=v("#fw"),adr=v("#fa"),note=v("#fo"),zone=v("#deliveryZone"),eta=deliverySettings[zone]?.eta||"À confirmer par WhatsApp";deliveryZone=zone;
  if(!nom||!pre||tel.length<6||adr.length<4){$("#fe").textContent="Renseignez le nom, le prénom, un numéro WhatsApp valide et l’adresse de livraison.";return}
  if(!db){$("#fe").textContent="La connexion à la base de données est indisponible. Votre commande n’a pas été enregistrée. Réessayez plus tard.";return}
  const button=$('[data-a="send"]');if(button?.disabled)return;if(button)button.disabled=true;
@@ -121,12 +122,12 @@ async function send(){
  if(paymentPlan==="INSTALLMENTS"&&(!Number.isFinite(requestedFcfa)||requestedFcfa<100||requestedFcfa>=eurFcfa(t.tot))){$("#fe").textContent="Pour payer par tranches, indiquez un premier versement d’au moins 100 FCFA et inférieur au total.";if(button)button.disabled=false;return}
  const requestedInitialPaymentEur=paymentPlan==="FULL"?t.tot:requestedFcfa/R;
  const lines=cart.map(l=>{const p=prod(l.id);return `${l.q}x ${p.name}${l.sz?" (Option "+l.sz+")":""}${l.col?" ("+l.col+")":""} — ${F(p.priceEur*l.q)}`});const trackingId=rid(32),trackingUrl=location.origin+location.pathname+"?suivi="+trackingId;
- const msg=["🛍️ *NOUVELLE COMMANDE — CÉLESTE MARKET* ✨","Réf : *"+ref+"*","Lien de suivi : "+trackingUrl,"","👕 *Articles commandés :*",...lines.map(l=>"• "+l),"","💶 *Récapitulatif :*","Sous-total : "+F(t.sub),...(t.pc?[`Code promo (${promo} -${t.pc}%) : -${F(t.ds)}`]:[]),"Livraison : "+(t.dl?F(t.dl):"Offerte"),"*TOTAL COMMANDE : "+F(t.tot)+"*","","💳 *Mode de paiement :* "+(paymentPlan==="FULL"?"Paiement intégral":"Paiement par tranches"),"Premier versement souhaité : "+F(requestedInitialPaymentEur),"Moyen de règlement : "+PAY[pay][0],"","📦 *Livraison & coordonnées :*","Client : "+client,"WhatsApp : "+tel,"Localisation : "+adr,...(note?["Note : "+note]:[]),"","Merci de confirmer ma commande 🙏"].join("\n");
+ const msg=["🛍️ *NOUVELLE COMMANDE — CÉLESTE MARKET* ✨","Réf : *"+ref+"*","Lien de suivi : "+trackingUrl,"","👕 *Articles commandés :*",...lines.map(l=>"• "+l),"","💶 *Récapitulatif :*","Sous-total : "+F(t.sub),...(t.pc?[`Code promo (${promo} -${t.pc}%) : -${F(t.ds)}`]:[]),"Livraison : "+(t.dl?F(t.dl):"Offerte"),"*TOTAL COMMANDE : "+F(t.tot)+"*","","💳 *Mode de paiement :* "+(paymentPlan==="FULL"?"Paiement intégral":"Paiement par tranches"),"Premier versement souhaité : "+F(requestedInitialPaymentEur),"Moyen de règlement : "+PAY[pay][0],"","📦 *Livraison & coordonnées :*","Client : "+client,"WhatsApp : "+tel,"Localisation : "+adr,"Zone : "+(DELIVERY_ZONES[zone]||zone),"Délai annoncé : "+eta,...(note?["Note : "+note]:[]),"","Merci de confirmer ma commande 🙏"].join("\n");
  const rec={ref,tracking:trackingId,id:rid(20),orderId:null,paymentPlan,requestedInitialPaymentEur,paidAmountEur:0,date:new Date().toLocaleString("fr-FR"),total:F(t.tot),items:lines.join(" ; ").slice(0,1000)};
  rec.orderId=rec.id;
  const waUrl=`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`;
  const waWindow=window.open("about:blank","_blank");
- try{await saveOrder(rec,lines,t,client,tel,adr,note,pay,msg,promo,paymentPlan,requestedInitialPaymentEur);if(NotificationWorkerUrl&&!NotificationWorkerUrl.includes("REMPLACER"))fetch(NotificationWorkerUrl,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({orderId:rec.id})}).catch(e=>console.warn("Notification admin non envoyée",e))}
+ try{await saveOrder(rec,lines,t,client,tel,adr,note,pay,msg,promo,paymentPlan,requestedInitialPaymentEur,zone,eta);if(NotificationWorkerUrl&&!NotificationWorkerUrl.includes("REMPLACER"))fetch(NotificationWorkerUrl,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({orderId:rec.id})}).catch(e=>console.warn("Notification admin non envoyée",e))}
  catch(e){
   if(waWindow)waWindow.close();
   console.warn("Commande non enregistrée",e);
@@ -138,12 +139,12 @@ async function send(){
  const o=LS.get("cm_orders",[]);o.unshift(rec);LS.set("cm_orders",o.slice(0,50));
  cart=[];promo=null;done=ref;save();render();checkout()
 }
-async function saveOrder(rec,lines,t,client,tel,adr,note,pay,msg,promoCode,paymentPlan,requestedInitialPaymentEur){
+async function saveOrder(rec,lines,t,client,tel,adr,note,pay,msg,promoCode,paymentPlan,requestedInitialPaymentEur,zone,eta){
  if(!db)throw new Error("firestore-unavailable");
  const now=serverTimestamp(),sig=await sha(JSON.stringify([rec.ref,rec.total,rec.items,Date.now()]));
  const total=Math.max(.01,t.tot),statusRef=doc(db,"order_statuses",rec.tracking);
- const statusData={orderRef:rec.ref,status:"EN_ATTENTE_ADMIN",paymentPlan,totalEur:total,paidAmountEur:0,balanceEur:total,paymentStatus:"UNPAID",paymentHistory:[],createdAt:now,updatedAt:now};
- const d={orderRef:rec.ref,dateLabel:rec.date.slice(0,40),itemsSummary:rec.items,lineItems:lines.slice(0,50),itemCount:Math.min(200,cartCountOf(lines)),subtotalEur:Math.max(.01,t.sub),discountPercent:t.pc,discountAmountEur:t.ds,deliveryFeeEur:t.dl,totalEur:total,totalFormatted:rec.total,customerName:client,customerPhone:tel.slice(0,30),deliveryAddress:adr.slice(0,240),paymentMethod:pay,paymentPlan,requestedInitialPaymentEur,paidAmountEur:0,balanceEur:total,paymentStatus:"UNPAID",paymentHistory:[],status:"EN_ATTENTE_ADMIN",whatsappMessage:msg.slice(0,3000),merchantNumber:"+"+WHATSAPP,receiptSignature:sig,trackingId:rec.tracking,createdAt:now,updatedAt:now};
+ const statusData={orderRef:rec.ref,status:"EN_ATTENTE_ADMIN",paymentPlan,totalEur:total,paidAmountEur:0,balanceEur:total,paymentStatus:"UNPAID",paymentHistory:[],deliveryZone:zone,deliveryEta:eta,createdAt:now,updatedAt:now};
+ const d={orderRef:rec.ref,dateLabel:rec.date.slice(0,40),itemsSummary:rec.items,lineItems:lines.slice(0,50),itemCount:Math.min(200,cartCountOf(lines)),subtotalEur:Math.max(.01,t.sub),discountPercent:t.pc,discountAmountEur:t.ds,deliveryFeeEur:t.dl,totalEur:total,totalFormatted:rec.total,customerName:client,customerPhone:tel.slice(0,30),deliveryAddress:adr.slice(0,240),deliveryZone:zone,deliveryEta:eta,paymentMethod:pay,paymentPlan,requestedInitialPaymentEur,paidAmountEur:0,balanceEur:total,paymentStatus:"UNPAID",paymentHistory:[],status:"EN_ATTENTE_ADMIN",whatsappMessage:msg.slice(0,3000),merchantNumber:"+"+WHATSAPP,receiptSignature:sig,trackingId:rec.tracking,createdAt:now,updatedAt:now};
  if(note)d.orderNote=note.slice(0,240);if(promoCode)d.appliedPromoCode=promoCode;d.productLines=cart.map(l=>({productId:l.id,quantity:l.q,...(l.sz?{size:l.sz}:{}),...(l.col?{color:l.col}:{})}));
  const batch=writeBatch(db);batch.set(statusRef,statusData);batch.set(doc(db,"store_orders",rec.id),d);await batch.commit()
 }
@@ -298,7 +299,7 @@ function orderCard(o,mode){
  return `<article class="ord order-card" data-order-search="${esc((o.customerName+" "+o.customerPhone+" "+o.orderRef).toLowerCase())}">
   <div class="order-head"><div><span class="order-ref">${esc(o.orderRef)}</span><span class="order-date">${esc(o.dateLabel)}</span></div><div class="order-badges"><span class="order-status status-${esc(status.toLowerCase())}">${esc(ST[status]||status)}</span><span class="payment-status ${balance===0?"is-paid":Number(o.paidAmountEur)>0?"is-partial":"is-unpaid"}">${paymentStatus}</span></div></div>
   <h3>${esc(o.customerName)} <small>· ${esc(o.totalFormatted)}</small></h3>
-  <p class="mut">${esc(o.customerPhone)}<br>${esc(o.deliveryAddress)}</p><p>${esc(o.itemsSummary)}</p>
+  <p class="mut">${esc(o.customerPhone)}<br>${esc(o.deliveryAddress)}<br>Zone : ${esc(DELIVERY_ZONES[o.deliveryZone]||o.deliveryZone||"À confirmer")} · Délai : ${esc(o.deliveryEta||"À confirmer")}</p><p>${esc(o.itemsSummary)}</p>
   <div class="order-facts"><span>Mode : <b>${o.paymentPlan==="INSTALLMENTS"?"Paiement échelonné":"Paiement intégral"}</b></span><span>Premier versement demandé : <b>${F(Number(o.requestedInitialPaymentEur)||0)}</b></span></div>
   <div class="payment-summary"><div class="payment-numbers"><span>Déjà payé <b>${F(Number(o.paidAmountEur)||0)}</b></span><span>Reste à payer <b>${F(balance)}</b></span></div><div class="progress-track"><span style="width:${percent}%"></span></div><small>${percent}% réglé</small></div>
   <details class="payment-details"><summary>Voir l’échéancier et l’historique des versements (${history.length})</summary><div class="payment-timeline">${timeline}</div></details>
