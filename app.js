@@ -264,23 +264,27 @@ async function loadAdminOrders(){
  try{const s=await getDocs(query(collection(db,"store_orders"),orderBy("createdAt","desc"),limit(500)));A.orders=s.docs.map(d=>({id:d.id,...d.data()}));return true}
  catch{A.orders=[];return false}
 }
-const orderBalance=o=>Math.max(0,(Number(o.totalEur)||0)-(Number(o.paidAmountEur)||0));
+const PAID_EPS_EUR=0.02;
+const orderBalance=o=>{
+ const raw=Math.max(0,(Number(o.totalEur)||0)-(Number(o.paidAmountEur)||0));
+ return raw<=PAID_EPS_EUR?0:raw;
+};
 const orderPercent=o=>{const total=Number(o.totalEur)||0;return total>0?Math.min(100,Math.round((Number(o.paidAmountEur)||0)/total*100)):0};
 function orderCard(o,mode){
  const history=Array.isArray(o.paymentHistory)?o.paymentHistory:[];
  const timeline=history.length?history.map((p,i)=>`<div class="pay-step"><span class="pay-dot">${i+1}</span><div><b>Versement de ${esc(p.amountFormatted||F(Number(p.amountEur)||0))}</b><small>${esc(p.dateLabel||"Date non précisée")} · ${esc(p.network||"Réseau non précisé")} · ID : ${esc(p.transactionId||"Ancien versement")}</small></div></div>`).join(""):'<p class="mut">Aucun versement enregistré pour le moment.</p>';
  const balance=orderBalance(o),percent=orderPercent(o),status=o.status||"EN_ATTENTE_ADMIN";
- const paymentStatus=balance<=0.000001?"SOLDÉ":Number(o.paidAmountEur)>0?"PARTIEL":"NON PAYÉ";
- const canDeliver=balance<=0.000001||o.paymentMethod==="CASH_ON_DELIVERY";
+ const paymentStatus=balance===0?"SOLDÉ":Number(o.paidAmountEur)>0?"PARTIEL":"NON PAYÉ";
+ const canDeliver=balance===0||o.paymentMethod==="CASH_ON_DELIVERY";
  const deliveryAction=status==="CONFIRMEE"?'<button class="btn alt sm" data-a="receipt" data-id="'+esc(o.id)+'">Envoyer le reçu WhatsApp</button>':status==="RECU_EMIS"?'<button class="btn sm" data-a="statusnext" data-id="'+esc(o.id)+'" data-v="EN_LIVRAISON">Passer en livraison</button>':["EN_LIVRAISON","EXPEDIEE"].includes(status)?'<button class="btn sm" data-a="statusnext" data-id="'+esc(o.id)+'" data-v="LIVREE" '+(canDeliver?"":"disabled title=\"Soldez la commande avant la remise du colis\"")+'>Marquer livrée</button>':"";
  return `<article class="ord order-card" data-order-search="${esc((o.customerName+" "+o.customerPhone+" "+o.orderRef).toLowerCase())}">
-  <div class="order-head"><div><span class="order-ref">${esc(o.orderRef)}</span><span class="order-date">${esc(o.dateLabel)}</span></div><div class="order-badges"><span class="order-status status-${esc(status.toLowerCase())}">${esc(ST[status]||status)}</span><span class="payment-status ${balance<=0.000001?"is-paid":Number(o.paidAmountEur)>0?"is-partial":"is-unpaid"}">${paymentStatus}</span></div></div>
+  <div class="order-head"><div><span class="order-ref">${esc(o.orderRef)}</span><span class="order-date">${esc(o.dateLabel)}</span></div><div class="order-badges"><span class="order-status status-${esc(status.toLowerCase())}">${esc(ST[status]||status)}</span><span class="payment-status ${balance===0?"is-paid":Number(o.paidAmountEur)>0?"is-partial":"is-unpaid"}">${paymentStatus}</span></div></div>
   <h3>${esc(o.customerName)} <small>· ${esc(o.totalFormatted)}</small></h3>
   <p class="mut">${esc(o.customerPhone)}<br>${esc(o.deliveryAddress)}</p><p>${esc(o.itemsSummary)}</p>
   <div class="order-facts"><span>Mode : <b>${o.paymentPlan==="INSTALLMENTS"?"Paiement échelonné":"Paiement intégral"}</b></span><span>Premier versement demandé : <b>${F(Number(o.requestedInitialPaymentEur)||0)}</b></span></div>
   <div class="payment-summary"><div class="payment-numbers"><span>Déjà payé <b>${F(Number(o.paidAmountEur)||0)}</b></span><span>Reste à payer <b>${F(balance)}</b></span></div><div class="progress-track"><span style="width:${percent}%"></span></div><small>${percent}% réglé</small></div>
   <details class="payment-details"><summary>Voir l’échéancier et l’historique des versements (${history.length})</summary><div class="payment-timeline">${timeline}</div></details>
-  ${balance>0?`<label class="fld">Réseau de paiement<select id="payment-network-${esc(o.id)}"><option value="">Choisir le réseau</option><option value="MTN MoMo">MTN MoMo</option><option value="Moov Money">Moov Money</option><option value="Celtiis Cash">Celtiis Cash</option></select></label><label class="fld">ID de transaction<input id="payment-txid-${esc(o.id)}" type="text" maxlength="64" placeholder="ID reçu par le réseau"></label><label class="fld">Montant reçu (FCFA)<input id="payment-amount-${esc(o.id)}" type="number" min="100" step="100" inputmode="numeric" placeholder="Montant réellement reçu"></label><button class="btn alt sm" data-a="addpayment" data-id="${esc(o.id)}">Enregistrer un versement</button>`:'<p class="ok payment-paid">Paiement intégral terminé</p>'}
+  ${balance>0?`<label class="fld">Réseau de paiement<select id="payment-network-${esc(o.id)}"><option value="">Choisir le réseau</option><option value="MTN MoMo">MTN MoMo</option><option value="Moov Money">Moov Money</option><option value="Celtiis Cash">Celtiis Cash</option></select></label><label class="fld">ID de transaction<input id="payment-txid-${esc(o.id)}" type="text" maxlength="64" placeholder="ID reçu par le réseau"></label><label class="fld">Montant reçu (FCFA)<input id="payment-amount-${esc(o.id)}" type="number" min="100" step="1" inputmode="numeric" placeholder="Montant réellement reçu"></label><button class="btn alt sm" data-a="addpayment" data-id="${esc(o.id)}">Enregistrer un versement</button>`:'<p class="ok payment-paid">Paiement intégral terminé</p>'}
   <div class="stack">${mode==="pending"?`<button class="btn sm" data-a="validate" data-id="${esc(o.id)}">Valider la commande →</button>`:""}${deliveryAction}<button class="btn alt sm" data-a="print" data-id="${esc(o.id)}">Imprimer le reçu</button></div>
  </article>`
 }
@@ -304,32 +308,37 @@ async function ordTab(){
  const filter=$("#orderFilter");if(filter)filter.addEventListener("input",()=>{const q=filter.value.toLowerCase().trim();$$("[data-order-search]").forEach(el=>el.hidden=!el.dataset.orderSearch.includes(q))});
 }
 async function recordPayment(id){
- const o=A.orders.find(x=>x.id===id),input=$("#payment-amount-"+id),network=$("#payment-network-"+id)?.value||"",transactionId=$("#payment-txid-"+id)?.value.trim()||"",fcfa=Math.floor(Number(input?.value||0)/100)*100;
+ const o=A.orders.find(x=>x.id===id),input=$("#payment-amount-"+id),network=$("#payment-network-"+id)?.value||"",transactionId=$("#payment-txid-"+id)?.value.trim()||"",fcfa=Math.round(Number(input?.value||0));
  if(!o){A.msg="Commande introuvable.";render();return}
  if(!["MTN MoMo","Moov Money","Celtiis Cash"].includes(network)){A.msg="Choisissez le réseau utilisé pour le versement.";render();return}
  if(!/^[A-Za-z0-9._-]{4,64}$/.test(transactionId)){A.msg="Saisissez un ID de transaction valide (4 à 64 caractères).";render();return}
  const duplicate=A.orders.some(order=>(order.paymentHistory||[]).some(p=>String(p.transactionId||"").toLowerCase()===transactionId.toLowerCase()));
  if(duplicate){A.msg="Cet ID de transaction existe déjà dans l’historique des commandes.";render();return}
  if(!Number.isFinite(fcfa)||fcfa<100){A.msg="Indiquez un versement reçu d’au moins 100 FCFA.";render();return}
- const amountEur=fcfa/R,total=Number(o.totalEur)||0,paid=Number(o.paidAmountEur)||0,balance=Math.max(0,total-paid);
- if(amountEur>balance+0.000001){A.msg="Le versement dépasse le solde restant.";render();return}
- const nextPaid=Math.min(total,paid+amountEur),nextBalance=Math.max(0,total-nextPaid),paymentStatus=nextPaid>=total-0.000001?"PAID":"PARTIAL",entry={amountEur,dateLabel:new Date().toLocaleString("fr-FR"),recordedBy:A.user.uid,amountFormatted:F(amountEur),transactionId,network},history=[...(o.paymentHistory||[]),entry];
+ const total=Number(o.totalEur)||0,paid=Number(o.paidAmountEur)||0,balance=Math.max(0,total-paid),balanceFcfa=eurFcfa(balance);
+ if(fcfa>balanceFcfa+50){A.msg=`Le versement dépasse le solde restant (${balanceFcfa.toLocaleString("fr-FR")} FCFA).`;render();return}
+ const isFinalPayment=Math.abs(fcfa-balanceFcfa)<=50||fcfa/R>=balance-PAID_EPS_EUR;
+ const amountEur=isFinalPayment?balance:Math.min(balance,fcfa/R);
+ const nextPaid=isFinalPayment?total:paid+amountEur;
+ const nextBalance=isFinalPayment?0:Math.max(0,total-nextPaid);
+ const paymentStatus=isFinalPayment?"PAID":"PARTIAL";
+ const entry={amountEur,dateLabel:new Date().toLocaleString("fr-FR"),recordedBy:A.user.uid,amountFormatted:F(amountEur),transactionId,network},history=[...(o.paymentHistory||[]),entry];
  try{
   const batch=writeBatch(db),now=serverTimestamp();
   batch.update(doc(db,"store_orders",id),{paidAmountEur:nextPaid,balanceEur:nextBalance,paymentStatus,paymentHistory:history,updatedAt:now});
   if(o.trackingId)batch.update(doc(db,"order_statuses",o.trackingId),{paidAmountEur:nextPaid,balanceEur:nextBalance,paymentStatus,paymentHistory:history.map(p=>({amountEur:p.amountEur,dateLabel:p.dateLabel,amountFormatted:p.amountFormatted,transactionId:p.transactionId||"",network:p.network||""})),updatedAt:now});
-  await batch.commit();A.msg="Versement enregistré avec son ID de transaction.";await ordTab()
- }catch(e){console.error("Versement refusé",e);A.msg=e.code==="permission-denied"?"Versement non enregistré : les règles Firestore refusent cette opération. Vérifiez les droits administrateur et le suivi de commande.":"Impossible d’enregistrer le versement. Vérifiez la connexion puis réessayez.";render()}
+  await batch.commit();A.msg=isFinalPayment?"Dernier versement enregistré : commande SOLDÉE !":"Versement enregistré avec son ID de transaction.";await ordTab()
+ }catch(e){console.error("Versement refusé",e);A.msg="Impossible d’enregistrer le versement. Vérifiez la connexion puis réessayez.";render()}
 }
 async function setStatus(id,status,issue){
  const o=A.orders.find(x=>x.id===id);const now=serverTimestamp(),f={status,updatedAt:now};if(issue){f.issuedBy=A.user.uid;f.issuedAt=now}
  try{const batch=writeBatch(db);batch.update(doc(db,"store_orders",id),f);if(o?.trackingId)batch.update(doc(db,"order_statuses",o.trackingId),{status,updatedAt:now});await batch.commit()}catch{A.msg="Mise à jour refusée.";render();return false}
  return true}
-const receiptText=o=>["🧾 *REÇU OFFICIEL — CÉLESTE MARKET* ✅","Référence : *"+o.orderRef+"*","Date : "+o.dateLabel,"","👤 *Client & livraison :*","Nom : "+o.customerName,"WhatsApp : "+o.customerPhone,"Localisation : "+o.deliveryAddress,"","👕 *Articles :*",...(o.lineItems||[]).map(l=>"• "+l),"","*TOTAL : "+o.totalFormatted+"*","Déjà payé : "+F(Number(o.paidAmountEur)||0),"Reste à payer : "+F(orderBalance(o)),"Paiement : "+(orderBalance(o)<=0.000001?"Soldé":Number(o.paidAmountEur)>0?"Partiel":"Non payé"),"Règlement : "+(PAY[o.paymentMethod]?.[0]||""),"Code de vérification : "+String(o.receiptSignature||"").slice(0,8).toUpperCase(),"","Merci de votre confiance ! — CÉLESTE MARKET"].join("\n");
+const receiptText=o=>["🧾 *REÇU OFFICIEL — CÉLESTE MARKET* ✅","Référence : *"+o.orderRef+"*","Date : "+o.dateLabel,"","👤 *Client & livraison :*","Nom : "+o.customerName,"WhatsApp : "+o.customerPhone,"Localisation : "+o.deliveryAddress,"","👕 *Articles :*",...(o.lineItems||[]).map(l=>"• "+l),"","*TOTAL : "+o.totalFormatted+"*","Déjà payé : "+F(Number(o.paidAmountEur)||0),"Reste à payer : "+F(orderBalance(o)),"Paiement : "+(orderBalance(o)===0?"Soldé":Number(o.paidAmountEur)>0?"Partiel":"Non payé"),"Règlement : "+(PAY[o.paymentMethod]?.[0]||""),"Code de vérification : "+String(o.receiptSignature||"").slice(0,8).toUpperCase(),"","Merci de votre confiance ! — CÉLESTE MARKET"].join("\n");
 function waLink(phone,text){return"https://wa.me/"+phone.replace(/[^0-9]/g,"")+"?text="+encodeURIComponent(text)}
 function printReceipt(o){
  const w=window.open("","_blank");if(!w)return;
- w.document.write(`<!doctype html><meta charset="utf-8"><title>Reçu ${esc(o.orderRef)}</title><body style="font:15px/1.5 system-ui;max-width:460px;margin:24px auto;padding:0 16px"><h1 style="font-size:22px">Reçu officiel — CÉLESTE MARKET</h1><p>Référence <b>${esc(o.orderRef)}</b><br>${esc(o.dateLabel)}</p><p><b>${esc(o.customerName)}</b><br>${esc(o.customerPhone)}<br>${esc(o.deliveryAddress)}</p><ul>${(o.lineItems||[]).map(l=>`<li>${esc(l)}</li>`).join("")}</ul><p style="font-size:18px"><b>Total : ${esc(o.totalFormatted)}</b></p><p>Déjà payé : <b>${esc(F(Number(o.paidAmountEur)||0))}</b><br>Reste à payer : <b>${esc(F(orderBalance(o)))}</b></p><p>État du paiement : ${esc(orderBalance(o)<=0.000001?"Soldé":Number(o.paidAmountEur)>0?"Partiel":"Non payé")}</p><p>Règlement : ${esc(PAY[o.paymentMethod]?.[0]||"")}</p><p style="color:#666;font-size:12px">Code de vérification : ${esc(String(o.receiptSignature||"").slice(0,8).toUpperCase())}</p><script>onload=()=>print()<\/script>`);w.document.close()}
+ w.document.write(`<!doctype html><meta charset="utf-8"><title>Reçu ${esc(o.orderRef)}</title><body style="font:15px/1.5 system-ui;max-width:460px;margin:24px auto;padding:0 16px"><h1 style="font-size:22px">Reçu officiel — CÉLESTE MARKET</h1><p>Référence <b>${esc(o.orderRef)}</b><br>${esc(o.dateLabel)}</p><p><b>${esc(o.customerName)}</b><br>${esc(o.customerPhone)}<br>${esc(o.deliveryAddress)}</p><ul>${(o.lineItems||[]).map(l=>`<li>${esc(l)}</li>`).join("")}</ul><p style="font-size:18px"><b>Total : ${esc(o.totalFormatted)}</b></p><p>Déjà payé : <b>${esc(F(Number(o.paidAmountEur)||0))}</b><br>Reste à payer : <b>${esc(F(orderBalance(o)))}</b></p><p>État du paiement : ${esc(orderBalance(o)===0?"Soldé":Number(o.paidAmountEur)>0?"Partiel":"Non payé")}</p><p>Règlement : ${esc(PAY[o.paymentMethod]?.[0]||"")}</p><p style="color:#666;font-size:12px">Code de vérification : ${esc(String(o.receiptSignature||"").slice(0,8).toUpperCase())}</p><script>onload=()=>print()<\/script>`);w.document.close()}
 
 async function invTab(){
  const b=$("#ab");
@@ -367,7 +376,7 @@ document.addEventListener("click",async e=>{
  else if(a==="claim"){A.msg=await claim($("#inv").value);render()}
  else if(a==="atab"){A.tab=v;A.msg="";render()}
  else if(a==="validate"){if(await setStatus(id,"CONFIRMEE",false)){A.msg="Commande validée et déplacée dans le suivi.";ordTab()}}
- else if(a==="statusnext"){const target=v,o=A.orders.find(x=>x.id===id);if(target==="LIVREE"&&orderBalance(o)>0.000001&&o.paymentMethod!=="CASH_ON_DELIVERY"){A.msg="La commande doit être soldée avant la remise du colis.";render()}else if(await setStatus(id,target,false)){A.msg=target==="LIVREE"?"Commande marquée comme livrée.":"Commande passée en livraison.";ordTab()}}
+ else if(a==="statusnext"){const target=v,o=A.orders.find(x=>x.id===id);if(target==="LIVREE"&&orderBalance(o)>0&&o.paymentMethod!=="CASH_ON_DELIVERY"){A.msg="La commande doit être soldée avant la remise du colis.";render()}else if(await setStatus(id,target,false)){A.msg=target==="LIVREE"?"Commande marquée comme livrée.":"Commande passée en livraison.";ordTab()}}
  else if(a==="cur"){cur=cur==="FCFA"?"EUR":"FCFA";LS.set("cm_cur",cur);render()}
  else if(a==="newp")formP(null);else if(a==="editp")formP(A.products.find(p=>p.id===id));else if(a==="savep")saveP(id);
  else if(a==="stock"){const p=A.products.find(x=>x.id===id);patchP(id,{inStock:!p.inStock})}
