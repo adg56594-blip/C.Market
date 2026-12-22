@@ -211,7 +211,7 @@ body{background:var(--bg)}
 .shadow3d{position:absolute;bottom:2%;width:52%;height:18px;border-radius:50%;background:radial-gradient(ellipse,rgba(2,12,32,.58) 0%,transparent 72%);filter:blur(4px);animation:shadowPulse 3.4s ease-in-out infinite}
 .intro-name{font:700 clamp(26px,6.5vw,40px) "Playfair Display",Georgia,serif;letter-spacing:.1em;color:#fff;margin-top:4px;text-shadow:0 6px 24px rgba(2,12,32,.5);animation:introText .75s cubic-bezier(.2,.8,.2,1) .35s both}
 .intro-tag{display:inline-block;padding:6px 16px;border-radius:999px;background:linear-gradient(135deg,#22c55e,#15803d);color:#fff;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;box-shadow:0 8px 22px rgba(21,128,61,.45);animation:introText .75s cubic-bezier(.2,.8,.2,1) .55s both}
-.intro-skip{margin-top:14px;font-size:12px;color:rgba(219,234,254,.78);animation:introText .6s ease .8s both}
+.intro-skip{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:4;display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 25px;border:1px solid rgba(255,255,255,.42);border-radius:999px;background:linear-gradient(135deg,#22c55e,#15803d);color:#fff;font-size:14px;font-weight:800;letter-spacing:.03em;box-shadow:0 8px 24px rgba(0,0,0,.28);cursor:pointer;animation:introText .6s ease .8s both}.intro-skip:focus-visible{outline:3px solid #fff;outline-offset:4px}
 @keyframes medalEnter{0%{opacity:0;transform:rotateY(-115deg) rotateX(24deg) scale(.5)}62%{opacity:1;transform:rotateY(14deg) rotateX(-6deg) scale(1.04)}100%{opacity:1;transform:rotateY(0) rotateX(0) scale(1)}}
 @keyframes medalFloat{0%,100%{transform:translateY(0) rotateY(-5deg) rotateX(3deg)}50%{transform:translateY(-9px) rotateY(5deg) rotateX(-3deg)}}
 @keyframes medalGlint{to{transform:translateX(70%)}}
@@ -236,7 +236,7 @@ body{background:var(--bg)}
     </div>
     <div class="intro-name">CÉLESTE MARKET</div>
     <div class="intro-tag">La boutique du Christianisme Céleste</div>
-    <div class="intro-skip">Touchez pour accéder directement</div>
+    <button class="intro-skip" id="introSkip" type="button">Passer l’animation</button>
   </div>
 </div>
 <div id="app"></div>
