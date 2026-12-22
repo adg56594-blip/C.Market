@@ -59,7 +59,9 @@ function render(){
  else if(view==="orders")ordersView();
  else adminView()}
 let deferred=null;
-const head=()=>`<header class="top"><div class="brand"><img class="brand-mark" src="embleme-celeste.svg" alt="Emblème céleste"><div><b>CÉLESTE MARKET</b><span>La boutique du Christianisme Céleste</span></div></div>${deferred?'<button class="btn alt sm" data-a="install">Installer l’application</button>':""}</header>`;
+const appInstalled=()=>window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+const installButton=()=>appInstalled()?"":'<button class="btn alt sm" data-a="install">Installer CÉLESTE MARKET</button>';
+const head=()=>`<header class="top"><div class="brand"><img class="brand-mark" src="embleme-celeste.svg" alt="Emblème céleste"><div><b>CÉLESTE MARKET</b><span>La boutique du Christianisme Céleste</span></div></div>${installButton()}</header>`;
 function shopHTML(){
  const fav=view==="fav";
  return head()+`<div class="wrap">${fav?"<h2>Mes favoris</h2>":`<section class="hero"><div><h1>La foi, la tradition et l’élégance réunies.</h1><p>Retrouvez les articles du Christianisme Céleste : vêtements liturgiques, parfums, accessoires, bougies, pagnes et bien plus encore. Commandez simplement, sans créer de compte.</p><a class="btn" href="#cat">Découvrir les catégories</a></div><div class="hero-art" aria-label="Emblème du Christianisme Céleste"><img class="hero-emblem" src="embleme-celeste.svg" alt="Emblème du Christianisme Céleste"></div></section>`}
@@ -206,7 +208,7 @@ function adminView(){
   root.innerHTML=!v?`<div class="center"><div class="logo"><img src="embleme-celeste.svg" alt="Emblème céleste"></div><h2>Créer le coffre-fort</h2><p class="mut">Choisissez un code secret (6 caractères minimum). Il sera demandé à chaque ouverture de l’espace admin sur cet appareil.</p><label class="fld">Code secret administrateur<input id="c1" type="password" autocomplete="new-password"></label><label class="fld">Confirmer le code secret<input id="c2" type="password" autocomplete="new-password"></label>${msg}<button class="btn" data-a="vault">Activer le coffre-fort</button><button class="btn alt" data-a="logout">Se déconnecter</button></div>`
   :`<div class="center"><div class="logo"><img src="embleme-celeste.svg" alt="Emblème céleste"></div><h2>Espace verrouillé</h2><label class="fld">Code secret<input id="c1" type="password" autocomplete="current-password"></label>${msg}<button class="btn" data-a="unlock">Déverrouiller</button><button class="btn alt" data-a="logout">Se déconnecter</button></div>`;return}
  const tb=[["dashboard","Tableau de bord"],["orders","Nouvelles commandes"],["follow","Suivi"],["history","Historique"],["prod","Produits"],...(A.isSuper?[["inv","Invitations"]]:[])];
- root.innerHTML=who+`<button class="btn alt sm" data-a="notifications">${A.pushEnabled?"Désactiver les notifications":"Activer les notifications"}</button><button class="btn alt sm" data-a="lock">Verrouiller</button><button class="btn alt sm" data-a="logout">Déconnexion</button></div><div class="wrap"><div class="chips">${tb.map(t=>`<button data-a="atab" data-v="${t[0]}" aria-pressed="${A.tab===t[0]}">${t[1]}</button>`).join("")}<button data-a="cur" aria-label="Changer de devise">Devise : ${cur==="FCFA"?"FCFA":"EUR"}</button></div>${msg}<div id="ab"></div></div>`;
+ root.innerHTML=who+`<button class="btn alt sm" data-a="notifications">${A.pushEnabled?"Désactiver les notifications":"Activer les notifications"}</button>${installButton()}<button class="btn alt sm" data-a="lock">Verrouiller</button><button class="btn alt sm" data-a="logout">Déconnexion</button></div><div class="wrap"><div class="chips">${tb.map(t=>`<button data-a="atab" data-v="${t[0]}" aria-pressed="${A.tab===t[0]}">${t[1]}</button>`).join("")}<button data-a="cur" aria-label="Changer de devise">Devise : ${cur==="FCFA"?"FCFA":"EUR"}</button></div>${msg}<div id="ab"></div></div>`;
  if(A.tab==="prod")prodTab();else if(["dashboard","orders","follow","history"].includes(A.tab))ordTab();else invTab()}
 async function prodTab(){
  const b=$("#ab");b.innerHTML=`<button class="btn" data-a="newp">+ Ajouter un article</button><p class="mut" id="pl">Chargement…</p>`;
@@ -359,7 +361,12 @@ document.addEventListener("click",async e=>{
  else if(a==="rm"){cart.splice(i,1);save();render()}else if(a==="clear"){cart=[];promo=null;save();render()}
  else if(a==="promo"){const c=$("#pc").value.trim().toUpperCase();if(PROMOS[c]||!c){promo=c||null;render()}else $("#pm").textContent="Ce code promo n’existe pas."}
  else if(a==="checkout"){done=null;checkout()}else if(a==="send")send();
- else if(a==="install"){if(deferred){deferred.prompt();await deferred.userChoice.catch(()=>{});deferred=null;render()}}
+ else if(a==="install"){
+   if(appInstalled()){render();return}
+   if(deferred){const promptEvent=deferred;deferred=null;await promptEvent.prompt();const choice=await promptEvent.userChoice.catch(()=>null);if(choice?.outcome==="accepted")A.msg="Installation lancée. Suivez les instructions de votre navigateur.";render()}
+   else if(/iPhone|iPad|iPod/i.test(navigator.userAgent)){alert("Pour installer CÉLESTE MARKET sur iPhone :\n1. Ouvrez ce site dans Safari.\n2. Touchez le bouton Partager.\n3. Choisissez « Sur l’écran d’accueil ».\n4. Touchez « Ajouter ».\n5. Ouvrez ensuite CÉLESTE MARKET depuis son icône.")}
+   else{alert("Pour installer CÉLESTE MARKET : ouvrez le menu de votre navigateur (⋮ ou Partager), puis choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil ».")}
+  }
  else if(a==="login")login();
  else if(a==="notifications")await enableAdminNotifications();
  else if(a==="logout"){await signOut(auth);A.unlocked=false}
